@@ -22,11 +22,12 @@ codice committato sia identico a quello rigenerato.
 
 Il dominio parla italiano, il meccanismo inglese.
 
-- **Italiano**: i nomi presi dall'XSD (`CedentePrestatore`, `ImponibileImporto`), i messaggi di
-  errore, la documentazione, il changelog e le issue.
-- **Inglese**: funzioni, opzioni, moduli e variabili tecniche (`parse`, `validate`, `totals`), i
-  commenti, la JSDoc, i nomi dei test, i commit e i titoli delle pull request. Le citazioni di norme e Specifiche tecniche restano nella lingua
-  originale.
+- **Italiano**: i nomi presi dall'XSD (`CedentePrestatore`, `ImponibileImporto`), i tipi
+  (`FatturaElettronica`), i messaggi di errore, la documentazione, il changelog, l'help della CLI e
+  le issue.
+- **Inglese**: funzioni, opzioni, comandi della CLI, moduli e variabili tecniche (`parse`,
+  `validate`, `totals`), i commenti, la JSDoc, i nomi dei test, i commit e i titoli delle pull
+  request. Le citazioni di norme e Specifiche tecniche restano nella lingua originale.
 
 ## Commenti
 
