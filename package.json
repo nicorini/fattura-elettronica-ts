@@ -33,6 +33,10 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./p7m": {
+      "types": "./dist/p7m.d.ts",
+      "default": "./dist/p7m.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

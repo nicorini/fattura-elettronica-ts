@@ -2,4 +2,6 @@ LICENSE
 README.md
 dist/index.d.ts
 dist/index.js
+dist/p7m.d.ts
+dist/p7m.js
 package.json
