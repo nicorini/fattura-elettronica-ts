@@ -1,6 +1,7 @@
 // The checks of the smoke test, shared by every runtime: each one brings the bytes of an official
-// example its own way (file, fetch, embedded module).
+// example, and of the same example signed, its own way (file, fetch, embedded module).
 import { build, createInvoice, parse, validate } from 'fattura-elettronica-ts';
+import { extractP7m } from 'fattura-elettronica-ts/p7m';
 
 const piva = '01234567897';
 
@@ -56,12 +57,13 @@ const input = {
 };
 
 /**
- * Reads and validates an official example with the published package, then creates, builds and
- * validates an invoice; throws if anything is off.
+ * Reads and validates an official example with the published package, extracts it from its
+ * signed envelope, then creates, builds and validates an invoice; throws if anything is off.
  * @param {Uint8Array} xml
+ * @param {Uint8Array} p7m the same example in a signed envelope
  * @returns {string}
  */
-export function smoke(xml) {
+export function smoke(xml, p7m) {
   const fattura = parse(xml);
   if (fattura.versione !== 'FPR12') throw new Error(`Read versione ${fattura.versione}`);
 
@@ -75,6 +77,14 @@ export function smoke(xml) {
     throw new Error(`The checks of the SdI did not run: ${JSON.stringify(problems)}`);
   }
 
+  // The envelope holds exactly the bytes of the example.
+  const extracted = extractP7m(p7m);
+  const same = extracted.xml.length === xml.length && extracted.xml.every((b, i) => b === xml[i]);
+  if (!same || extracted.lenient) {
+    throw new Error(`extractP7m gave ${extracted.xml.length} bytes, lenient: ${extracted.lenient}`);
+  }
+  if (parse(extracted.xml).versione !== 'FPR12') throw new Error('parse of the extracted XML');
+
   const created = createInvoice(input);
   const total = created.FatturaElettronicaBody[0]?.DatiGenerali.DatiGeneraliDocumento;
   if (total?.ImportoTotaleDocumento !== '122.00') {
@@ -86,5 +96,5 @@ export function smoke(xml) {
     throw new Error(`The created invoice has errors: ${JSON.stringify(roundTrip)}`);
   }
 
-  return `parse, validate, createInvoice and build work (${problems.length} problems, as expected).`;
+  return `parse, validate, extractP7m, createInvoice and build work (${problems.length} problems, as expected).`;
 }
