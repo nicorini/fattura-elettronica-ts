@@ -120,3 +120,25 @@ export class CreateInvoiceError extends Error {
     this.problems = problems;
   }
 }
+
+/** Codes of {@link AttachmentError}: stable, unlike the message. */
+export type AttachmentErrorCode = 'attachment.base64';
+
+/**
+ * Thrown by `attachmentBytes` when it can't decode the attachment.
+ *
+ * - `attachment.base64`: `Attachment` is not valid base64 (RFC 4648): a character out of the
+ *   alphabet, or a length that no bytes have.
+ *
+ * The message is in Italian.
+ */
+export class AttachmentError extends Error {
+  override readonly name: string = 'AttachmentError';
+  /** What went wrong, stable across releases. */
+  readonly code: AttachmentErrorCode;
+
+  constructor(code: AttachmentErrorCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}

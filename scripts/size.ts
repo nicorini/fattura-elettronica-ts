@@ -18,7 +18,8 @@ import { rolldown } from 'rolldown';
  *   bytes. Kept in the main entry: a separate entry would save little, since `validate` uses the
  *   same formulas.
  *
- * `fattura-elettronica-ts/p7m`, which shares no code with the main entry:
+ * `fattura-elettronica-ts/p7m`, which shares with the main entry only the base64 (dist/base64.js,
+ * counted in both):
  * - `extractP7m`: 2 164 bytes (4 989 minified).
  */
 const entries = [

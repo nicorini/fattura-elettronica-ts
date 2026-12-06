@@ -1,8 +1,11 @@
+export { attachmentBytes, type CreateAttachmentInput, createAttachment } from './attachments.js';
 export { type BuildOptions, build } from './build.js';
 export type { ProblemCode, SdiCode } from './codes.js';
 export { createInvoice } from './create/create-invoice.js';
 export { decimal } from './decimal.js';
 export {
+  AttachmentError,
+  type AttachmentErrorCode,
   BuildError,
   CreateInvoiceError,
   type CreateInvoiceErrorCode,
