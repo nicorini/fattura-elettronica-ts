@@ -2,6 +2,7 @@ import { ParseError } from './errors.js';
 import type { FatturaElettronica } from './generated/model.js';
 import type { Problem, ValidationResult } from './problem.js';
 import { readFattura } from './read.js';
+import { checkFileSize } from './sdi/00003.js';
 import { sdiRules } from './sdi/rules.js';
 import { calendarDay, todayInRome } from './sdi/today.js';
 import { checkObject } from './validation/object.js';
@@ -26,7 +27,8 @@ export interface ValidateOptions {
  * of the library in a check becomes the error `internal.rule`.
  *
  * - On XML it also sees what an object can't show: fields out of order (`xsd.order`), unknown
- *   elements (`xsd.unexpected`), elements in a namespace (`xsd.namespace`).
+ *   elements (`xsd.unexpected`), elements in a namespace (`xsd.namespace`), and a file over the
+ *   5 MB the SdI accepts (`sdi.00003.warn`).
  * - On an object, a property the model doesn't have is `xsd.unexpected`; a leaf that is not a
  *   string, a repeatable field that is not an array (even with one item) and an array on a field
  *   that is not repeatable are `input.type`: values are never converted.
@@ -48,6 +50,9 @@ export function validate(
   options?: ValidateOptions,
 ): ValidationResult {
   const report = new Report();
+  if (typeof input === 'string' || input instanceof Uint8Array) {
+    report.problems.push(...checkFileSize(input));
+  }
   const fattura = checkStructure(input, report);
   if (fattura !== undefined) runRules(fattura, resolveToday(options?.today, report), report);
   return result(sortProblems(report.problems));

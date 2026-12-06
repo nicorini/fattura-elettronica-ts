@@ -16,8 +16,8 @@ const signed = new URL('./fixtures/p7m/der.p7m', import.meta.url).pathname;
 const directory = mkdtempSync(join(tmpdir(), 'fattura-readme-'));
 afterAll(() => rmSync(directory, { recursive: true }));
 
-test('the README has the seven examples: overview, read, p7m, build, createInvoice, problems, menus', () => {
-  expect(examples).toHaveLength(7);
+test('the README has the eight examples: overview, read, p7m, attachments, build, createInvoice, problems, menus', () => {
+  expect(examples).toHaveLength(8);
 });
 
 test.each(examples.map((code, i) => [i + 1, code] as const))('example %i runs', async (i, code) => {

@@ -10,10 +10,10 @@ const INTEGER = /^[+-]?\d+$/;
 const DATE = /^(-?\d{4,})-(\d{2})-(\d{2})(Z|[+-]\d{2}:\d{2})?$/;
 const DATE_TIME =
   /^(-?\d{4,})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(\.\d+)?(Z|[+-]\d{2}:\d{2})?$/;
-// XSD 1.0 base64Binary once spaces are removed: the last character before the padding can only
-// use the bits that the padding leaves.
-const BASE64 =
-  /^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}[AEIMQUYcgkosw048]=|[A-Za-z0-9+/][AQgw]==)?$/;
+// XSD 1.0 base64Binary once spaces are removed, with a length multiple of 4: the last character
+// before the padding can only use the bits that the padding leaves. No repeated group: a regex
+// that repeats a group of 4 runs out of stack on an attachment of a few MB.
+const BASE64 = /^[A-Za-z0-9+/]*(?:[AEIMQUYcgkosw048]=|[AQgw]==)?$/;
 
 const compiled = new Map<string, RegExp>();
 
@@ -113,7 +113,7 @@ function lexicalProblem(value: string, builtin: SimpleTypeSpec['builtin']): stri
         ? undefined
         : 'una data e ora valida nella forma AAAA-MM-GGThh:mm:ss';
     case 'base64Binary':
-      return BASE64.test(value.replaceAll(' ', '')) ? undefined : 'un contenuto in base64';
+      return isBase64(value.replaceAll(' ', '')) ? undefined : 'un contenuto in base64';
   }
 }
 
@@ -213,4 +213,8 @@ function regExp(source: string): RegExp {
 function quote(value: string): string {
   const characters = [...value];
   return `"${characters.length > 60 ? `${characters.slice(0, 57).join('')}…` : value}"`;
+}
+
+function isBase64(value: string): boolean {
+  return value.length % 4 === 0 && BASE64.test(value);
 }

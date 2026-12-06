@@ -2,12 +2,18 @@
 // These assertions fail at `pnpm typecheck`, not at run time.
 import { expectTypeOf, test } from 'vitest';
 import {
+  type Allegati,
+  type AttachmentError,
+  type AttachmentErrorCode,
+  attachmentBytes,
   type BuildOptions,
   build,
+  type CreateAttachmentInput,
   type CreateInvoiceError,
   type CreateInvoiceErrorCode,
   type CreateInvoiceInput,
   type CreateInvoiceProblem,
+  createAttachment,
   createInvoice,
   type FatturaElettronica,
   type Natura,
@@ -101,4 +107,24 @@ test('a P7mError has a P7mErrorCode', () => {
   expectTypeOf<P7mError>().toExtend<Error>();
   expectTypeOf<P7mError['code']>().toEqualTypeOf<P7mErrorCode>();
   expectTypeOf<P7mErrorCode>().toEqualTypeOf<'p7m.malformed' | 'p7m.detached'>();
+});
+
+test('attachmentBytes and createAttachment turn an Allegati into bytes and back', () => {
+  expectTypeOf(attachmentBytes).parameters.toEqualTypeOf<[allegato: Allegati]>();
+  expectTypeOf(attachmentBytes).returns.toEqualTypeOf<Uint8Array>();
+  expectTypeOf(createAttachment).parameters.toEqualTypeOf<[input: CreateAttachmentInput]>();
+  expectTypeOf(createAttachment).returns.toEqualTypeOf<Allegati>();
+  expectTypeOf<CreateAttachmentInput>().toEqualTypeOf<{
+    NomeAttachment: string;
+    AlgoritmoCompressione?: string;
+    FormatoAttachment?: string;
+    DescrizioneAttachment?: string;
+    readonly bytes: Uint8Array;
+  }>();
+});
+
+test('an AttachmentError has an AttachmentErrorCode', () => {
+  expectTypeOf<AttachmentError>().toExtend<Error>();
+  expectTypeOf<AttachmentError['code']>().toEqualTypeOf<AttachmentErrorCode>();
+  expectTypeOf<AttachmentErrorCode>().toEqualTypeOf<'attachment.base64'>();
 });

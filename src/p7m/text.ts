@@ -1,6 +1,7 @@
 // The input of extractP7m as DER or BER bytes. Envelopes also arrive as text: base64 (on one line
 // or in lines, LF or CRLF) from APIs, emails and the cassetto fiscale, sometimes encoded twice,
 // or PEM with text around it.
+import { decodeBase64 } from '../base64.js';
 import { SEQUENCE } from './ber.js';
 import { malformed, notSignedData, type P7mError } from './error.js';
 
@@ -26,7 +27,7 @@ function decodeText(input: string): Uint8Array {
   if (!PEM_BEGIN.test(input) && isXml(input)) throw xmlNotEnvelope();
   let text = input;
   for (let decodings = 1; ; decodings++) {
-    const bytes = decodeBase64(pemBody(text).replace(/\s+/g, ''));
+    const bytes = base64Bytes(pemBody(text).replace(/\s+/g, ''));
     if (bytes[0] === SEQUENCE) return bytes;
     const decoded = asciiText(bytes);
     if (decoded === undefined) {
@@ -63,37 +64,10 @@ function asciiText(bytes: Uint8Array): string | undefined {
   return text;
 }
 
-// RFC 4648 §4: `A`–`Z`, `a`–`z`, `0`–`9`, `+`, `/`; -1 for any other character.
-function base64Value(code: number): number {
-  if (code >= 0x41 && code <= 0x5a) return code - 0x41;
-  if (code >= 0x61 && code <= 0x7a) return code - 0x61 + 26;
-  if (code >= 0x30 && code <= 0x39) return code - 0x30 + 52;
-  if (code === 0x2b) return 62;
-  if (code === 0x2f) return 63;
-  return -1;
-}
-
-// Ours rather than atob: atob returns a string, one char per byte, to convert again, and its type
-// is not in es2023. The padding `=` is optional, as some encoders leave it out.
-function decodeBase64(text: string): Uint8Array {
-  const invalid = (): P7mError => malformed('Il testo non è una busta .p7m in base64 valida.');
-  const data = text.replace(/={1,2}$/, '');
-  if (data.length === 0 || data.length % 4 === 1) throw invalid();
-  if (data.length !== text.length && text.length % 4 !== 0) throw invalid();
-  const bytes = new Uint8Array((data.length * 3) >> 2);
-  let buffer = 0;
-  let bits = 0;
-  let at = 0;
-  for (let i = 0; i < data.length; i++) {
-    const value = base64Value(data.charCodeAt(i));
-    if (value < 0) throw invalid();
-    buffer = ((buffer << 6) | value) & 0xffffff;
-    bits += 6;
-    if (bits >= 8) {
-      bits -= 8;
-      bytes[at++] = (buffer >> bits) & 0xff;
-    }
-  }
+/** The bytes of the base64 `text`; an empty text is not an envelope. */
+function base64Bytes(text: string): Uint8Array {
+  const bytes = text === '' ? undefined : decodeBase64(text);
+  if (bytes === undefined) throw malformed('Il testo non è una busta .p7m in base64 valida.');
   return bytes;
 }
 

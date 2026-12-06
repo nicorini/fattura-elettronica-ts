@@ -11,6 +11,9 @@ export default defineConfig([
   {
     // One entry file per subpath in the "exports" of package.json.
     entry: { index: 'src/index.ts', p7m: 'src/p7m/index.ts' },
+    // Code that both entries use goes in a chunk of its own, loaded once. A stable name, without a
+    // hash, as test/expected-pack.txt lists every file of the package.
+    outputOptions: { chunkFileNames: '[name].js' },
     // ESM only: Node 22 and later load ESM with require() too.
     format: 'esm',
     // Neither Node nor browser: the library is universal.
@@ -28,8 +31,6 @@ export default defineConfig([
     fixedExtension: false,
     // A program, not a module to import: no types.
     dts: false,
-    // The first config cleans dist; this one must not delete what it built.
-    clean: false,
     // The CLI imports the library from the files of its entries, not a copy bundled in cli.js.
     plugins: [
       {
