@@ -19,7 +19,7 @@ Interscambio (SdI).
   il solo file, ognuno con il codice ufficiale (`00423`…), il campo, un messaggio in italiano e il
   documento dell'Agenzia delle Entrate da cui viene. Mai più severi del SdI: nel dubbio, un avviso.
 - **JavaScript standard.** Solo ESM, tipi inclusi, due dipendenze in JavaScript puro e nessuna
-  nativa, meno di 30 kB minificata e compressa. Gira su Node ≥ 22, Bun, Deno, nel browser e su
+  nativa, meno di 35 kB minificata e compressa. Gira su Node ≥ 22, Bun, Deno, nel browser e su
   workerd (vedi [Runtime](#runtime)).
 
 **Stato: 0.x.** La 0.1 è la prima versione pubblicata. Fino alla 1.0 l'API può cambiare da una
