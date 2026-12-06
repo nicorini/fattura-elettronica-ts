@@ -35,16 +35,56 @@ export function extractP7m(input: Uint8Array | string): P7mResult {
   if (typeof input === 'string' || input.length === 0 || input[0] !== SEQUENCE) {
     throw notAnEnvelope(input);
   }
+  try {
+    return { xml: signedContent(readElement(input)), lenient: false };
+  } catch (error) {
+    if (!(error instanceof BerError)) throw error;
+  }
   let contentInfo: BerElement;
   try {
-    contentInfo = readElement(input);
+    contentInfo = readElement(input, true);
   } catch (error) {
     if (!(error instanceof BerError)) throw error;
     throw new P7mError('p7m.malformed', 'La struttura della busta .p7m è rovinata.', {
       cause: error,
     });
   }
-  return { xml: signedContent(contentInfo), lenient: false };
+  return { xml: untilRootEnd(signedContent(contentInfo)), lenient: true };
+}
+
+const FATTURA_ELETTRONICA = [...'FatturaElettronica'].map((char) => char.charCodeAt(0));
+
+/**
+ * The XML up to the closing tag of its root (`</FatturaElettronica>`, with any prefix) and the
+ * newline after it. In the Enel case the last piece also holds what follows the content in the
+ * envelope (certificates, SignerInfo): this cuts it off. Without the tag, the XML stays whole.
+ */
+function untilRootEnd(xml: Uint8Array): Uint8Array {
+  for (let at = 0; at + 1 < xml.length; at++) {
+    if (xml[at] !== 0x3c || xml[at + 1] !== 0x2f) continue; // "</"
+    let name = at + 2;
+    // The prefix: name characters up to ":", none of them a byte of markup or a space.
+    let colon = name;
+    while (colon < xml.length && isNameByte(xml[colon] as number)) colon++;
+    if (xml[colon] === 0x3a) name = colon + 1;
+    if (!FATTURA_ELETTRONICA.every((byte, i) => xml[name + i] === byte)) continue;
+    let end = name + FATTURA_ELETTRONICA.length;
+    while (isSpace(xml[end])) end++;
+    if (xml[end] !== 0x3e) continue; // ">"
+    end++;
+    if (xml[end] === 0x0d) end++;
+    if (xml[end] === 0x0a) end++;
+    return xml.subarray(0, end);
+  }
+  return xml;
+}
+
+function isNameByte(byte: number): boolean {
+  return byte > 0x20 && byte !== 0x3a && byte !== 0x3c && byte !== 0x3e && byte !== 0x2f;
+}
+
+function isSpace(byte: number | undefined): boolean {
+  return byte === 0x20 || byte === 0x09 || byte === 0x0d || byte === 0x0a;
 }
 
 /**

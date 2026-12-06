@@ -17,13 +17,25 @@ export class BerError extends Error {}
 
 const CONSTRUCTED = 0x20;
 
-/** The first element of `bytes`; what follows it is ignored. */
-export function readElement(bytes: Uint8Array): BerElement {
-  return read(bytes, 0, bytes.length).element;
+/**
+ * The first element of `bytes`; what follows it is ignored.
+ *
+ * `lenient` reads what signing software writes wrong at the end of the file: the end of the file
+ * closes the containers still open there, those of indefinite length (whose last two bytes, the
+ * end-of-contents, may be damaged) and those whose length goes past it. Inside a container that
+ * ends before the file, nothing is forgiven: a byte inserted there stays an error.
+ */
+export function readElement(bytes: Uint8Array, lenient = false): BerElement {
+  return read(bytes, 0, bytes.length, lenient).element;
 }
 
 /** The element at `at`, which must end by `limit`, and where it ends. */
-function read(bytes: Uint8Array, at: number, limit: number): { element: BerElement; end: number } {
+function read(
+  bytes: Uint8Array,
+  at: number,
+  limit: number,
+  lenient: boolean,
+): { element: BerElement; end: number } {
   if (at >= limit) throw new BerError('element missing');
   const tag = bytes[at++] as number;
   // Tag 0 is reserved for the end-of-contents of an indefinite length.
@@ -44,7 +56,11 @@ function read(bytes: Uint8Array, at: number, limit: number): { element: BerEleme
       if (at + 1 < limit && bytes[at] === 0 && bytes[at + 1] === 0) {
         return { element: { tag, value: EMPTY, children }, end: at + 2 };
       }
-      const child = read(bytes, at, limit);
+      // Tolerant: the end of the file, or a damaged end-of-contents in its last two bytes.
+      if (lenient && limit === bytes.length && at + 2 >= limit) {
+        return { element: { tag, value: EMPTY, children }, end: limit };
+      }
+      const child = read(bytes, at, limit, lenient);
       children.push(child.element);
       at = child.end;
     }
@@ -61,13 +77,17 @@ function read(bytes: Uint8Array, at: number, limit: number): { element: BerEleme
       length = length * 256 + (bytes[at++] as number);
     }
   }
-  const end = at + length;
-  if (end > limit) throw new BerError('length beyond the container');
+  let end = at + length;
+  if (end > limit) {
+    // Tolerant: a length past the end of the file ends with the file.
+    if (!lenient || limit !== bytes.length) throw new BerError('length beyond the container');
+    end = limit;
+  }
   if (!constructed) return { element: { tag, value: bytes.subarray(at, end), children: [] }, end };
 
   const children: BerElement[] = [];
   while (at < end) {
-    const child = read(bytes, at, end);
+    const child = read(bytes, at, end, lenient);
     children.push(child.element);
     at = child.end;
   }
