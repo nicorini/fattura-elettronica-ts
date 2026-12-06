@@ -5,6 +5,7 @@ import { describe, expect, test } from 'vitest';
 import { parse } from '../src/index.js';
 import { extractP7m, P7mError, type P7mResult } from '../src/p7m/index.js';
 import { officialBytes } from './helpers/fixtures.js';
+import { der, envelope, oid } from './helpers/p7m.js';
 
 const xml = officialBytes('IT01234567890_FPR01');
 
@@ -52,31 +53,6 @@ test.each([
   const bytes = fixture(name);
   expect(extractP7m(new TextDecoder().decode(bytes))).toEqual(extractP7m(bytes));
 });
-
-/** A DER element with tag `tag` around `contents`. */
-function der(tag: number, ...contents: Uint8Array[]): Uint8Array {
-  const value = Buffer.concat(contents);
-  const length: number[] = [];
-  for (let n = value.length; n > 0; n >>= 8) length.unshift(n & 0xff);
-  const header = value.length > 0x7f ? [tag, 0x80 | length.length, ...length] : [tag, value.length];
-  return Buffer.concat([new Uint8Array(header), value]);
-}
-
-/** The OID 1.2.840.113549.1.7.`last`: 1 is data, 2 is signedData. */
-const oid = (last: number): Uint8Array =>
-  new Uint8Array([0x06, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, last]);
-
-/**
- * An envelope around `eContent`, with no signers, which extractP7m doesn't read:
- *   ContentInfo { signedData, [0] SignedData { version 1, digestAlgorithms {},
- *                 encapContentInfo { data, [0] eContent }, signerInfos {} } }
- */
-function envelope(eContent: Uint8Array): Uint8Array {
-  const encapContentInfo = der(0x30, oid(1), der(0xa0, eContent));
-  const version = new Uint8Array([0x02, 1, 1]);
-  const signedData = der(0x30, version, der(0x31), encapContentInfo, der(0x31));
-  return der(0x30, oid(2), der(0xa0, signedData));
-}
 
 /** `content` in one more envelope. */
 const wrap = (content: Uint8Array): Uint8Array => envelope(der(0x04, content));
