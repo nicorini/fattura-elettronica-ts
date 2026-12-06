@@ -20,16 +20,17 @@ export const extractCommand: Command = {
   summary: "salva l'XML di un .p7m e gli allegati della fattura",
   help: `Uso: fattura-elettronica-ts extract <file|-> [--dir <cartella>] [--force]
 
-Salva in una cartella l'XML di una fattura firmata .p7m (con il nome del file senza .p7m; da stdin
-fattura.xml) e gli allegati di tutti i body della fattura. Gli allegati compressi si salvano come
-sono, senza decomprimerli. Con - legge da stdin.
+Salva in una cartella l'XML di una fattura firmata .p7m (con il nome del file senza .p7m, e .xml in
+fondo se manca; da stdin fattura.xml) e gli allegati di tutti i body della fattura. Gli allegati
+compressi si salvano come sono, senza decomprimerli. Con - legge da stdin.
 
 I nomi degli allegati li sceglie chi emette la fattura: si tiene solo il nome finale, senza
-cartelle né caratteri non validi; un nome vuoto diventa allegato-N, un doppione nome-2.pdf.
+cartelle né caratteri non validi, al più 200 byte (tenendo l'estensione); un nome vuoto diventa
+allegato-N, un doppione nome-2.pdf, come un allegato con il nome del file d'ingresso.
 
 Opzioni:
   --dir <cartella>  dove scrivere (creata se manca); di default la cartella corrente
-  --force           sovrascrive i file che esistono già
+  --force           sovrascrive i file che esistono già, mai il file d'ingresso
   -h, --help        mostra questo aiuto
 
 Codici di uscita: 0 file scritti, o niente da estrarre; 2 file illeggibile, non FatturaPA, allegato

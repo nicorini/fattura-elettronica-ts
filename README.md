@@ -493,9 +493,9 @@ npx fattura-elettronica-ts show fattura.xml.p7m
 ### Estrarre XML e allegati: `extract`
 
 `extract` salva in una cartella (`--dir`, di default la corrente, creata se manca) l'XML di un
-`.p7m`, con il nome del file senza `.p7m` (da stdin `fattura.xml`), e gli allegati di tutti i body
-della fattura. Gli allegati compressi si salvano come sono, senza decomprimerli. Stampa i file
-scritti.
+`.p7m`, con il nome del file senza `.p7m` (e `.xml` in fondo se manca; da stdin `fattura.xml`), e
+gli allegati di tutti i body della fattura. Gli allegati compressi si salvano come sono, senza
+decomprimerli. Stampa i file scritti.
 
 ```sh
 npx fattura-elettronica-ts extract fattura.xml.p7m --dir estratti
@@ -506,9 +506,11 @@ estratti/fattura.xml
 ```
 
 I nomi degli allegati li sceglie chi emette la fattura: si tiene solo il nome finale, senza
-cartelle né caratteri non validi, quindi nessun file finisce fuori dalla cartella. Un nome vuoto
-diventa `allegato-N`, un doppione `nome-2.pdf`. Un file che esiste già non si sovrascrive: senza
-`--force`, `extract` esce con `2` prima di scrivere qualunque cosa. Se non c'è nulla da estrarre lo
+cartelle né caratteri non validi, quindi nessun file finisce fuori dalla cartella. Un nome oltre
+200 byte si accorcia, tenendo l'estensione; un nome vuoto diventa `allegato-N`, un doppione
+`nome-2.pdf`, e così un allegato con il nome del file d'ingresso. Un file che esiste già non si
+sovrascrive: senza `--force`, `extract` esce con `2` prima di scrivere qualunque cosa. Il file
+d'ingresso non si sovrascrive mai, neanche con `--force`. Se non c'è nulla da estrarre lo
 dice ed esce con `0`.
 
 ## Cosa fa
