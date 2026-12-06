@@ -5,7 +5,6 @@ import {
   type Allegati,
   type AttachmentError,
   type AttachmentErrorCode,
-  attachmentBytes,
   type BuildOptions,
   build,
   type CreateAttachmentInput,
@@ -15,6 +14,7 @@ import {
   type CreateInvoiceProblem,
   createAttachment,
   createInvoice,
+  extractAttachment,
   type FatturaElettronica,
   type Natura,
   type Problem,
@@ -141,9 +141,9 @@ test('a P7mError has a P7mErrorCode', () => {
   expectTypeOf<P7mErrorCode>().toEqualTypeOf<'p7m.malformed' | 'p7m.detached'>();
 });
 
-test('attachmentBytes and createAttachment turn an Allegati into bytes and back', () => {
-  expectTypeOf(attachmentBytes).parameters.toEqualTypeOf<[allegato: Allegati]>();
-  expectTypeOf(attachmentBytes).returns.toEqualTypeOf<Uint8Array>();
+test('extractAttachment and createAttachment turn an Allegati into bytes and back', () => {
+  expectTypeOf(extractAttachment).parameters.toEqualTypeOf<[allegato: Allegati]>();
+  expectTypeOf(extractAttachment).returns.toEqualTypeOf<Uint8Array>();
   expectTypeOf(createAttachment).parameters.toEqualTypeOf<[input: CreateAttachmentInput]>();
   expectTypeOf(createAttachment).returns.toEqualTypeOf<Allegati>();
   expectTypeOf<CreateAttachmentInput>().toEqualTypeOf<{

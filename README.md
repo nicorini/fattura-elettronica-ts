@@ -132,11 +132,11 @@ struttura valida dà comunque il suo XML, e solo la verifica della firma se ne a
 ### Allegati
 
 Gli allegati di una fattura (di solito il PDF di cortesia) stanno nel campo `Attachment` in
-base64. `createAttachment` lo scrive dai byte del file, `attachmentBytes` ne restituisce i byte.
+base64. `createAttachment` lo scrive dai byte del file, `extractAttachment` ne restituisce i byte.
 
 ```ts
 import { readFile } from 'node:fs/promises';
-import { attachmentBytes, createAttachment, parse } from 'fattura-elettronica-ts';
+import { createAttachment, extractAttachment, parse } from 'fattura-elettronica-ts';
 
 const fattura = parse(await readFile('fattura.xml'));
 
@@ -152,13 +152,13 @@ for (const body of fattura.FatturaElettronicaBody) body.Allegati = [ordine];
 // Leggere gli allegati: i byte di ciascuno, da salvare o mostrare.
 for (const body of fattura.FatturaElettronicaBody) {
   for (const allegato of body.Allegati ?? []) {
-    const bytes = attachmentBytes(allegato);
+    const bytes = extractAttachment(allegato);
     console.log(allegato.NomeAttachment, bytes.length, 'byte');
   }
 }
 ```
 
-`attachmentBytes` ignora spazi e a capo nel base64; se non è valido lancia `AttachmentError` con
+`extractAttachment` ignora spazi e a capo nel base64; se non è valido lancia `AttachmentError` con
 il `code` stabile `attachment.base64`. Non decomprime: con `AlgoritmoCompressione` i byte sono
 quelli compressi, così come sono nella fattura.
 
@@ -537,7 +537,7 @@ peggiore. Se non c'è nulla da estrarre lo dice, ed è un'uscita `0`.
   livello 2 fa i conti, non decide il fisco: aliquota, natura, tipo di ritenuta e cassa le scegli
   tu. Ogni campo calcolato si può scrivere a mano, e `createInvoice` lo lascia com'è. Sul bollo
   avvisa soltanto: `validate` segnala (`warn.bollo`) quando manca, non lo aggiunge.
-- **`createAttachment`** e **`attachmentBytes`**: dai byte di un file all'allegato in base64, e
+- **`createAttachment`** e **`extractAttachment`**: dai byte di un file all'allegato in base64, e
   ritorno. `validate` avvisa se il file supera i 5 MB che il SdI accetta.
 - **`extractP7m`**: dalla busta firmata `.p7m` all'XML, da passare a `parse`. Legge DER, BER,
   base64 e PEM, le buste annidate e i file malformati noti; non verifica la firma.

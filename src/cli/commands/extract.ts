@@ -3,7 +3,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import {
   type Allegati,
   AttachmentError,
-  attachmentBytes,
+  extractAttachment,
   type FatturaElettronica,
   ParseError,
   parse,
@@ -172,7 +172,7 @@ function invoice(file: InputFile): FatturaElettronica {
 
 function bytesOf(allegato: Allegati): Uint8Array {
   try {
-    return attachmentBytes(allegato);
+    return extractAttachment(allegato);
   } catch (error) {
     if (!(error instanceof AttachmentError)) throw error;
     throw new ExtractFailure(failureText(error));

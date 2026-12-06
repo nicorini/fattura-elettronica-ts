@@ -75,7 +75,7 @@ Gli stessi codici di `P7mError`, l'eccezione di `extractP7m` (tipo `P7mErrorCode
 
 ### Allegati
 
-Il codice di `AttachmentError`, l'eccezione di `attachmentBytes` (tipo `AttachmentErrorCode`):
+Il codice di `AttachmentError`, l'eccezione di `extractAttachment` (tipo `AttachmentErrorCode`):
 `validate` non lo dà mai. Su un `Attachment` che non è base64 `validate` dà `xsd.pattern`.
 
 | Codice              | Cosa segnala                                                                                           |
