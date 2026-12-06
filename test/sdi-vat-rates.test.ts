@@ -42,8 +42,8 @@ function cassa(aliquota: string, natura?: DatiRiepilogo['Natura']): DatiCassaPre
 }
 
 // 00424: "IF ( AliquotaIVALinea != 0.00 && AliquotaIVALinea < 1.00 )", the same for the cassa and
-// the DatiRiepilogo (Elenco controlli SdI 2.0, p. 31,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+// the DatiRiepilogo (Elenco controlli SdI 2.1, p. 31,
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
 describe('00424 rate not as a percentage', () => {
   test('0.00 and 1.00 are rates', () => {
     expect(found(withLine('1.00'))).toEqual([]);
@@ -66,10 +66,10 @@ describe('00424 rate not as a percentage', () => {
 });
 
 // 00400 and 00401: "IF (AliquotaIVA == 0.00) IF (non esiste Natura) ERRORE (00400) ELSE IF
-// (esiste Natura) ERRORE (00401)" (Elenco controlli SdI 2.0, p. 10). The Allegato A 1.9.1 makes an
+// (esiste Natura) ERRORE (00401)" (Elenco controlli SdI 2.1, p. 10). The Allegato A 1.10 makes an
 // exception: "Nel caso in cui, invece, l'elemento TipoDocumento assume il valore TD16, è possibile
 // indicare sia la natura delle operazioni, sia un valore diverso da zero per l'elemento
-// AliquotaIVA" (p. 52, https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1).
+// AliquotaIVA" (p. 55, https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_).
 describe('00400 and 00401 Natura of a line', () => {
   test('a line at 0% without Natura is 00400', () => {
     const fattura = withLine('0.00', 'N2.1');
@@ -97,7 +97,7 @@ describe('00400 and 00401 Natura of a line', () => {
 });
 
 // 00413 and 00414: the same as 00400 and 00401 for DatiCassaPrevidenziale (Elenco controlli SdI
-// 2.0, p. 18). The Allegato A 1.9.1 has no TD16 exception for them (pp. 43, 115).
+// 2.1, p. 18). The Allegato A 1.10 has no TD16 exception for them (pp. 46, 118).
 describe('00413 and 00414 Natura of the cassa', () => {
   const withCassa = (block: DatiCassaPrevidenziale, tipo: 'TD01' | 'TD16' = 'TD01') => {
     const fattura = fpr12();
@@ -125,9 +125,9 @@ describe('00413 and 00414 Natura of the cassa', () => {
   });
 });
 
-// 00429 and 00430: the same as 00400 and 00401 for DatiRiepilogo (Elenco controlli SdI 2.0,
-// p. 35), with the TD16 exception for 00430 of the Allegato A 1.9.1 ("ad eccezione del caso in cui
-// l'elemento TipoDocumento assume valore TD16", p. 56).
+// 00429 and 00430: the same as 00400 and 00401 for DatiRiepilogo (Elenco controlli SdI 2.1,
+// p. 35), with the TD16 exception for 00430 of the Allegato A 1.10 ("ad eccezione del caso in cui
+// l'elemento TipoDocumento assume valore TD16", p. 59).
 describe('00429 and 00430 Natura of a DatiRiepilogo', () => {
   test('a DatiRiepilogo at 0% without Natura is 00429', () => {
     const fattura = withLine('0.00', 'N2.1');
@@ -146,7 +146,7 @@ describe('00429 and 00430 Natura of a DatiRiepilogo', () => {
 });
 
 // 00419: "IF ( TotRiepiloghi < TotAliquoteIVA ) ERRORE (00419)", where TotAliquoteIVA counts the
-// distinct rates of DatiCassaPrevidenziale and DettaglioLinee (Elenco controlli SdI 2.0, p. 22).
+// distinct rates of DatiCassaPrevidenziale and DettaglioLinee (Elenco controlli SdI 2.1, p. 22).
 // 00443: "Per ogni BloccoDettaglioLinee IF ( AliquotaIVALinea != da tutte le AliquotaIVARiepilogo )
 // ERRORE (00443)", the same for the cassa (p. 37).
 describe('00419 and 00443 a DatiRiepilogo for each rate', () => {
@@ -221,8 +221,8 @@ describe('00419 and 00443 a DatiRiepilogo for each rate', () => {
 // blocchi 2.2.1 <DettaglioLinee> presenti in fattura o nell'elemento 2.1.1.7.5 <AliquotaIVA> di
 // uno dei blocchi 2.1.1.7 <DatiCassaPrevidenziale>" (00443), and the same on 2.2.2.2 <Natura>
 // (00444):
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/RappresentazioneTabellareFattOrdinaria-1.pdf
-// The Elenco controlli (pp. 37-38) and the Allegato A (p. 118) check only lines and cassa against
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/RappresentazioneTabellareFattOrdinaria.pdf
+// The Elenco controlli (pp. 37-38) and the Allegato A (p. 121) check only lines and cassa against
 // the summaries, and 00422 (p. 25) visits only the rates of lines and cassa: a warning, no 00422.
 describe('00443 and 00444 the other way round: a DatiRiepilogo without lines nor cassa', () => {
   test('a DatiRiepilogo at a rate that no line nor cassa has is a warning', () => {
@@ -253,9 +253,9 @@ describe('00443 and 00444 the other way round: a DatiRiepilogo without lines nor
   });
 });
 
-// 00444: every Natura of lines and cassa must be in a DatiRiepilogo (Elenco controlli SdI 2.0,
+// 00444: every Natura of lines and cassa must be in a DatiRiepilogo (Elenco controlli SdI 2.1,
 // p. 38). For the lines the pseudocode prints "ERRORE (00443)"; the title of the page and the
-// Allegato A 1.9.1 (p. 118: "tutti i valori di natura dell'operazione presenti nelle linee di
+// Allegato A 1.10 (p. 121: "tutti i valori di natura dell'operazione presenti nelle linee di
 // dettaglio [...] devono essere presenti anche nei dati di riepilogo") give 00444.
 describe('00444 a DatiRiepilogo for each Natura', () => {
   test('two lines at 0% with different Natura need both in the summaries', () => {
@@ -310,7 +310,7 @@ describe('00444 a DatiRiepilogo for each Natura', () => {
 });
 
 // 00445: "non è più ammesso il valore generico N2, N3 o N6 come codice natura dell'operazione",
-// on lines, cassa and summaries, from 1 January 2021 (Elenco controlli SdI 2.0, p. 39). The XSD
+// on lines, cassa and summaries, from 1 January 2021 (Elenco controlli SdI 2.1, p. 39). The XSD
 // still lists them.
 describe('00445 generic Natura', () => {
   test.each(['N2.1', 'N2.2', 'N3.5', 'N6.3', 'N6.9', 'N7'] as const)('%s is allowed', (natura) => {
@@ -338,7 +338,7 @@ describe('00445 generic Natura', () => {
 });
 
 // 00420: a DatiRiepilogo with EsigibilitaIVA "S" and Natura N6 or N6.1-N6.9 (Elenco controlli SdI
-// 2.0, p. 23): split payment and reverse charge don't go together.
+// 2.1, p. 23): split payment and reverse charge don't go together.
 describe('00420 reverse charge with split payment', () => {
   test('N6.3 with EsigibilitaIVA I is right, with S is 00420', () => {
     const fattura = withLine('0.00', 'N6.3');
@@ -362,7 +362,7 @@ describe('00420 reverse charge with split payment', () => {
   });
 });
 
-// The Specifiche tecniche del formato FatturaPA 1.4, p. 27: RiferimentoNormativo, "normativa di
+// The Specifiche tecniche del formato FatturaPA 1.5, p. 27: RiferimentoNormativo, "normativa di
 // riferimento (obbligatorio nei casi di operazioni di cui all'elemento Natura)"
 // (https://www.fatturapa.gov.it/it/norme-e-regole/documentazione-fattura-elettronica/formato-fatturapa/).
 // No check of the SdI has it: a warning.
@@ -377,7 +377,7 @@ describe('warn.riferimentoNormativo', () => {
         path: `${RIEPILOGO}[0].RiferimentoNormativo`,
         message: expect.stringContaining('RiferimentoNormativo'),
         severity: 'warning',
-        source: 'Specifiche tecniche del formato FatturaPA 1.4, p. 27',
+        source: 'Specifiche tecniche del formato FatturaPA 1.5, p. 27',
       },
     ]);
   });

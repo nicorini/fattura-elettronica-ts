@@ -4,7 +4,7 @@ import { type SdiRule, sdiError } from '../rule.js';
 import { ELENCO_CONTROLLI, source } from '../sources.js';
 
 /**
- * 00419: fewer DatiRiepilogo than distinct rates of cassa and lines (Elenco controlli 2.0, p. 22).
+ * 00419: fewer DatiRiepilogo than distinct rates of cassa and lines (Elenco controlli 2.1, p. 22).
  * It only counts: which rate is missing is 00443.
  */
 export const rule00419: SdiRule = (fattura) => {

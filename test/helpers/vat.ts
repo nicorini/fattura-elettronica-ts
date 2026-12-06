@@ -50,7 +50,7 @@ export const error = (code: string, path: string, page: number) => ({
   code: `sdi.${code}`,
   path,
   severity: 'error',
-  source: `Elenco controlli SdI 2.0, p. ${page}`,
+  source: `Elenco controlli SdI 2.1, p. ${page}`,
 });
 
 /** A warning of the SdI as `found` gives it, from the Rappresentazione tabellare at `page`. */

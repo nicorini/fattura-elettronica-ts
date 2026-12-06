@@ -1,4 +1,4 @@
-// Generated from specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd by scripts/generate.
+// Generated from specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd by scripts/generate.
 // Do not edit: change the generator and run `pnpm generate`.
 
 import type { SimpleTypeSpec } from '../schema/spec.js';
@@ -162,6 +162,7 @@ export const simpleTypes: { readonly [type: string]: SimpleTypeSpec } = {
       'RF18',
       'RF19',
       'RF20',
+      'RF21',
     ],
     length: 4,
   },

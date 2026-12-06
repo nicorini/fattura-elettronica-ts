@@ -104,7 +104,7 @@ describe('descriptions the XSD lacks', () => {
   });
 
   // Rappresentazione tabellare della fattura ordinaria, p. 4, element 2.1.1.6.1:
-  // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/RappresentazioneTabellareFattOrdinaria-1.pdf
+  // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/RappresentazioneTabellareFattOrdinaria.pdf
   test('BolloVirtuale SI has the text of the Rappresentazione tabellare', () => {
     expect(codeLists.BolloVirtuale).toEqual([
       { code: 'SI', description: 'Bollo assolto ai sensi del decreto MEF 17 giugno 2014 (art. 6)' },
@@ -112,14 +112,19 @@ describe('descriptions the XSD lacks', () => {
   });
 });
 
-test('has the sizes of the XSD 1.2.3 lists', () => {
+test('has the sizes of the XSD 1.2.4 lists', () => {
   expect(codeLists.Natura).toHaveLength(24);
-  expect(codeLists.RegimeFiscale).toHaveLength(19);
+  expect(codeLists.RegimeFiscale).toHaveLength(20);
   expect(codeLists.ModalitaPagamento).toHaveLength(23);
   expect(codeLists.TipoCassa).toHaveLength(22);
   expect(codeLists.CausalePagamento).toHaveLength(29);
   expect(codes(codeLists.RegimeFiscale)).not.toContain('RF03');
   expect(codes(codeLists.RegimeFiscale)).toContain('RF20');
+  expect(codeLists.RegimeFiscale).toContainEqual({
+    code: 'RF21',
+    description:
+      'Regime forfetario di cui all’art. 86 del Decreto Legislativo n. 117 del 3 luglio 2017',
+  });
 });
 
 test('collapses the whitespace of multi-line annotations', () => {

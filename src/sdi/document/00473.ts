@@ -24,7 +24,7 @@ export const rule00473: SdiRule = (fattura) => {
           '00473',
           path,
           `Con TipoDocumento ${tipo} l'IdPaese OO (Livigno, Campione d'Italia) del cedente/prestatore è ammesso solo per TD17 e TD19: il SdI potrebbe scartare la fattura.`,
-          source(ALLEGATO_A, 119),
+          source(ALLEGATO_A, 122),
         ),
       ];
     }
