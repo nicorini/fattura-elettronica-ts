@@ -39,13 +39,16 @@
     },
     "./package.json": "./package.json"
   },
+  "bin": {
+    "fattura-elettronica-ts": "dist/cli.js"
+  },
   "files": [
     "dist"
   ],
   "scripts": {
     "build": "tsdown",
     "size": "node scripts/size.ts",
-    "typecheck": "tsc && tsc -p test && tsc -p scripts",
+    "typecheck": "tsc && tsc -p src/cli && tsc -p test && tsc -p scripts",
     "test": "vitest run",
     "lint": "biome check",
     "fix": "biome check --write",
