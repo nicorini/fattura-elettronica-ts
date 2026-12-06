@@ -73,6 +73,15 @@ Gli stessi codici di `P7mError`, l'eccezione di `extractP7m` (tipo `P7mErrorCode
 | `p7m.malformed` | il file non è una busta firmata (`SignedData`), la sua struttura è rovinata anche in lettura tollerante, il base64 o il PEM non sono validi, o supera i limiti (buste annidate, profondità, decodifiche) |
 | `p7m.detached`  | firma staccata: la busta contiene la firma ma non l'XML                                                                                                                                                  |
 
+### Allegati
+
+Il codice di `AttachmentError`, l'eccezione di `attachmentBytes` (tipo `AttachmentErrorCode`):
+`validate` non lo dà mai. Su un `Attachment` che non è base64 `validate` dà `xsd.pattern`.
+
+| Codice              | Cosa segnala                                                                                           |
+| ------------------- | ------------------------------------------------------------------------------------------------------ |
+| `attachment.base64` | `Attachment` non è base64 valido: un carattere fuori dall'alfabeto, o una lunghezza che nessun file ha |
+
 ### Struttura (XSD)
 
 Il file non rispetta lo schema XSD 1.2.3: il SdI lo scarta con il codice 00200, che è il `sdiCode`
@@ -130,6 +139,15 @@ Nessuno ha `sdiCode`: non vengono dal SdI, ma impediscono a `build` di scrivere 
 
 Tutti i controlli dell'Elenco controlli che si possono fare con il solo file. "Entrambi" vale per
 FPR12 (verso privati) e FPA12 (verso la PA); il formato si legge da `FormatoTrasmissione`.
+
+### File
+
+| Codice           | Controllo                                                                                                                                                                                                                                            | Formati  | Fonte                   |
+| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------- |
+| `sdi.00003.warn` | l'XML supera 5 MB, il limite del SdI per un file fattura: più di 5.000.000 byte (i byte ricevuti, o il testo in UTF-8). Le fonti non dicono se 5 MB sono 5.000.000 o 5.242.880 byte: l'avviso usa la soglia più bassa. Solo su XML, mai sull'oggetto | entrambi | Allegato A, pp. 14, 113 |
+
+Un file firmato (`.p7m`) pesa qualche KB più dell'XML che contiene, e `validate` vede solo l'XML:
+un file firmato appena sotto la soglia può superarla.
 
 ### Soggetti e trasmissione
 
@@ -217,7 +235,6 @@ non stanno nel file XML. `validate` non li fa.
 | ------------ | -------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
 | 00001        | nome del file non valido                                                                     | il nome del file non è nell'XML                                                                                         |
 | 00002        | nome del file già inviato                                                                    | serve lo storico degli invii al SdI                                                                                     |
-| 00003        | file troppo grande                                                                           | dipende dal canale di trasmissione                                                                                      |
 | 00100–00107  | firma digitale e busta (certificato, revoca, autorità, riferimento temporale, file corrotto) | servono gli elenchi delle autorità di certificazione; la verifica legale della firma è fuori dagli scopi della libreria |
 | 00201        | più di 50 errori di formato                                                                  | è solo il limite del SdI: la libreria li elenca tutti                                                                   |
 | 00300–00306  | partita IVA o codice fiscale inesistenti                                                     | serve l'Anagrafe tributaria; in locale si controllano solo forma e cifra di controllo (sopra)                           |

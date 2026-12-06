@@ -75,6 +75,7 @@ export const sdiErrorCodes = [
 
 /** Checks of the SdI with a part that is only a warning: the problem code is `sdi.<code>.warn`. */
 export const sdiWarningCodes = [
+  '00003',
   '00306',
   '00330',
   '00418',
