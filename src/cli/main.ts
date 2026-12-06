@@ -53,6 +53,10 @@ export async function main(args: readonly string[], io: Io): Promise<ExitCode> {
       io.stdout.write(command.help);
       return Exit.ok;
     }
+    // Every command takes files: "" would be read as the current folder.
+    if (parsed.positionals.includes('')) {
+      throw new UsageError('Un nome di file vuoto (""): indica un file, o - per stdin.');
+    }
     return await command.run(parsed, io);
   } catch (error) {
     if (!(error instanceof UsageError)) throw error;
