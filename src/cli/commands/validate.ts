@@ -6,6 +6,7 @@ import type { Command } from '../command.js';
 import { Exit, type ExitCode, worst } from '../exit.js';
 import { type InputFailure, readInput, STDIN } from '../input.js';
 import type { Io } from '../io.js';
+import { failureText, LENIENT_WARNING } from '../messages.js';
 import { type Style, styleFor } from '../style.js';
 
 /** The outcome for one file. */
@@ -108,11 +109,11 @@ function forPeople(outcomes: readonly Outcome[], style: Style): string {
   const blocks = outcomes.map((outcome) => {
     const lines = [style.bold(outcome.file)];
     if ('error' in outcome) {
-      lines.push(`  ${style.red('illeggibile')}: ${outcome.error.message} (${outcome.error.code})`);
+      lines.push(`  ${style.red('illeggibile')}: ${failureText(outcome.error)}`);
       return `${lines.join('\n')}\n`;
     }
     if (outcome.lenient === true) {
-      lines.push(`  ${style.yellow('busta .p7m malformata, letta in modo tollerante')}`);
+      lines.push(`  ${style.yellow(LENIENT_WARNING)}`);
     }
     if (outcome.problems.length === 0) {
       lines.push(`  ${style.green('nessun problema')}`);

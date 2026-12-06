@@ -13,6 +13,7 @@ import type { Command } from '../command.js';
 import { Exit, type ExitCode } from '../exit.js';
 import { type InputFile, readInput, STDIN } from '../input.js';
 import type { Io } from '../io.js';
+import { errnoSuffix, failureText, LENIENT_WARNING } from '../messages.js';
 
 export const extractCommand: Command = {
   name: 'extract',
@@ -83,10 +84,10 @@ async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
 async function extracted(source: string, folder: string, io: Io): Promise<Extracted[]> {
   const input = await readInput(source, io);
   if (!input.ok) {
-    throw new ExtractFailure(`${input.error.message} (${input.error.code})`);
+    throw new ExtractFailure(failureText(input.error));
   }
   if (input.file.lenient) {
-    io.stderr.write(`${source}: busta .p7m malformata, letta in modo tollerante\n`);
+    io.stderr.write(`${source}: ${LENIENT_WARNING}\n`);
   }
   const fattura = invoice(input.file);
   const taken = new Set<string>();
@@ -108,7 +109,7 @@ function invoice(file: InputFile): FatturaElettronica {
     return parse(file.xml);
   } catch (error) {
     if (!(error instanceof ParseError)) throw error;
-    throw new ExtractFailure(`${error.message} (${error.code})`);
+    throw new ExtractFailure(failureText(error));
   }
 }
 
@@ -117,7 +118,7 @@ function bytesOf(allegato: Allegati): Uint8Array {
     return attachmentBytes(allegato);
   } catch (error) {
     if (!(error instanceof AttachmentError)) throw error;
-    throw new ExtractFailure(`${error.message} (${error.code})`);
+    throw new ExtractFailure(failureText(error));
   }
 }
 
@@ -149,7 +150,7 @@ async function checkTargets(
   for (const { name } of files) {
     const stats = await lstat(join(folder, name)).catch((error: NodeJS.ErrnoException) => {
       if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined;
-      throw new ExtractFailure(`Impossibile controllare ${name} (${error.code}).`);
+      throw new ExtractFailure(`Impossibile controllare ${name}${errnoSuffix(error)}.`);
     });
     if (stats === undefined) continue;
     if (stats.isFile() || stats.isSymbolicLink()) existing.push(name);
@@ -171,10 +172,7 @@ async function createFolder(folder: string, dir: string): Promise<void> {
   try {
     await mkdir(folder, { recursive: true });
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    throw new ExtractFailure(
-      `Impossibile creare la cartella ${dir}${code === undefined ? '' : ` (${code})`}.`,
-    );
+    throw new ExtractFailure(`Impossibile creare la cartella ${dir}${errnoSuffix(error)}.`);
   }
 }
 
@@ -191,10 +189,7 @@ async function write(folder: string, file: Extracted, force: boolean): Promise<v
     if (force) await rm(path, { force: true });
     await writeFile(path, file.bytes, { flag: 'wx' });
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    throw new ExtractFailure(
-      `Impossibile scrivere ${file.name}${code === undefined ? '' : ` (${code})`}.`,
-    );
+    throw new ExtractFailure(`Impossibile scrivere ${file.name}${errnoSuffix(error)}.`);
   }
 }
 

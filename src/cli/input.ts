@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { extractP7m, P7mError } from '../p7m/index.js';
 import type { Io } from './io.js';
+import { errnoSuffix } from './messages.js';
 
 /** The argument that means stdin. */
 export const STDIN = '-';
@@ -83,6 +84,6 @@ function readFailure(error: unknown): string {
     case 'EPERM':
       return 'Non ho il permesso di leggere il file.';
     default:
-      return `Impossibile leggere il file${code === undefined ? '' : ` (${code})`}.`;
+      return `Impossibile leggere il file${errnoSuffix(error)}.`;
   }
 }

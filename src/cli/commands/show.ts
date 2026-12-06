@@ -4,6 +4,7 @@ import type { Command } from '../command.js';
 import { Exit, type ExitCode } from '../exit.js';
 import { type InputFailure, readInput } from '../input.js';
 import type { Io } from '../io.js';
+import { failureText, LENIENT_WARNING } from '../messages.js';
 
 export const showCommand: Command = {
   name: 'show',
@@ -36,16 +37,16 @@ async function runShow(args: ParsedArgs, io: Io): Promise<ExitCode> {
     fattura = parse(input.file.xml);
   } catch (error) {
     if (!(error instanceof ParseError)) throw error;
-    return unreadable(input.file.source, { code: error.code, message: error.message }, io);
+    return unreadable(input.file.source, error, io);
   }
   io.stdout.write(`${JSON.stringify(fattura, null, 2)}\n`);
   if (input.file.lenient) {
-    io.stderr.write(`${input.file.source}: busta .p7m malformata, letta in modo tollerante\n`);
+    io.stderr.write(`${input.file.source}: ${LENIENT_WARNING}\n`);
   }
   return Exit.ok;
 }
 
 function unreadable(source: string, error: InputFailure, io: Io): ExitCode {
-  io.stderr.write(`${source}: ${error.message} (${error.code})\n`);
+  io.stderr.write(`${source}: ${failureText(error)}\n`);
   return Exit.unusable;
 }
