@@ -195,6 +195,16 @@ describe('extract, existing files', () => {
     expect(read(join(run.dir, 'out'), 'a.pdf')).toBe('nuovo a');
   });
 
+  test('the input file is never overwritten, even with --force: the attachment gets -2', async () => {
+    const xml = withAttachments(['FATTURA.xml', 'allegato']);
+    const run = await runCli(['extract', 'fattura.xml', '--force'], {
+      files: { 'fattura.xml': xml },
+    });
+    expect(run).toMatchObject({ code: 0, stdout: 'FATTURA-2.xml\n' });
+    expect(read(run.dir, 'fattura.xml')).toBe(xml);
+    expect(read(run.dir, 'FATTURA-2.xml')).toBe('allegato');
+  });
+
   test('a folder with the name of a file: not overwritten even with --force, exit 2', async () => {
     const run = await runCli(['extract', 'fattura.xml', '--force'], {
       files: { 'fattura.xml': fattura },

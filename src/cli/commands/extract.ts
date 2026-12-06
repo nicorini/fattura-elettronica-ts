@@ -56,12 +56,12 @@ async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
   if (others.length > 0) throw new UsageError('extract estrae un file alla volta.');
   const dir = typeof args.values.dir === 'string' ? args.values.dir : '';
   try {
-    const files = await extracted(source, io);
+    const folder = resolve(io.cwd, dir);
+    const files = await extracted(source, folder, io);
     if (files.length === 0) {
       io.stdout.write(`Nessun file da estrarre in ${source}: né busta .p7m né allegati.\n`);
       return Exit.ok;
     }
-    const folder = resolve(io.cwd, dir);
     await checkTargets(folder, files, args.values.force === true);
     await createFolder(folder, dir);
     for (const file of files) {
@@ -76,8 +76,11 @@ async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
   }
 }
 
-/** The files the input holds: the XML of a `.p7m`, then the attachments of every body. */
-async function extracted(source: string, io: Io): Promise<Extracted[]> {
+/**
+ * The files the input holds: the XML of a `.p7m`, then the attachments of every body. Their names
+ * never take the one of the input when it is in `folder`, so that not even `--force` overwrites it.
+ */
+async function extracted(source: string, folder: string, io: Io): Promise<Extracted[]> {
   const input = await readInput(source, io);
   if (!input.ok) {
     throw new ExtractFailure(`${input.error.message} (${input.error.code})`);
@@ -87,6 +90,8 @@ async function extracted(source: string, io: Io): Promise<Extracted[]> {
   }
   const fattura = invoice(input.file);
   const taken = new Set<string>();
+  const path = resolve(io.cwd, source);
+  if (source !== STDIN && dirname(path) === folder) taken.add(sameFile(basename(path)));
   const files: Extracted[] = [];
   if (input.file.p7m) {
     files.push({ name: unique(xmlName(source), taken), bytes: input.file.xml });
