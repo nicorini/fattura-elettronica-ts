@@ -1,10 +1,12 @@
 // The examples of the README run as they are written, against the source of the library: the
 // imports of the package point at src/index.ts and src/p7m/index.ts, 'fattura.xml' at an official
-// example and 'fattura.xml.p7m' at the same example signed.
+// example and 'fattura.xml.p7m' at the same example signed. The commands of the CLI run in-process
+// on the same files, and a `text` block right after a command is its exact output.
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, expect, test, vi } from 'vitest';
+import { runCli } from './helpers/cli.js';
 
 const readme = readFileSync(new URL('../README.md', import.meta.url), 'utf8');
 const examples = [...readme.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map((match) => match[1] ?? '');
@@ -36,4 +38,35 @@ test.each(examples.map((code, i) => [i + 1, code] as const))('example %i runs', 
   } finally {
     log.mockRestore();
   }
+});
+
+// Each `npx fattura-elettronica-ts …` line of a `sh` block, with the `text` block that follows it,
+// if any.
+const commands = [
+  ...readme.matchAll(/^```sh\n([\s\S]*?)^```$(?:\n\n```text\n([\s\S]*?)^```$)?/gm),
+].flatMap((match) =>
+  (match[1] ?? '')
+    .split('\n')
+    .filter((line) => line.startsWith('npx fattura-elettronica-ts '))
+    .map((line) => [line, match[2]] as const),
+);
+
+test('the README has the CLI commands: help, validate, its options, show, extract', () => {
+  expect(commands).toHaveLength(6);
+});
+
+test.each(commands)('command `%s` runs', async (line, output) => {
+  const { code, stdout, stderr } = await runCli(
+    line.replace('npx fattura-elettronica-ts ', '').split(' '),
+    {
+      files: {
+        'fattura.xml': readFileSync(invoice),
+        'fattura.xml.p7m': readFileSync(signed),
+        'IT01234567890_00001.xml': readFileSync(invoice),
+      },
+    },
+  );
+  // 0 or 1: a file not checked, or wrong arguments, give 2.
+  expect(code, stderr).toBeLessThan(2);
+  if (output !== undefined) expect(stdout).toBe(output);
 });

@@ -415,6 +415,102 @@ const options = codeLists.TipoDocumento.map(({ code, description }) => ({
 console.log(options);
 ```
 
+## Da terminale
+
+Il pacchetto ha anche un comando, `fattura-elettronica-ts`, per controllare e leggere le fatture
+senza scrivere codice. Con `npx` si usa senza installarlo; serve Node ≥ 22.
+
+```sh
+npx fattura-elettronica-ts --help
+```
+
+I comandi sono tre: `validate`, `show` ed `extract`. Ognuno legge file `.xml` e `.p7m` (il `.p7m`
+si riconosce dal contenuto, non dall'estensione) e, al posto del file, `-` legge da stdin.
+`<comando> --help` spiega le opzioni di un comando, `--version` stampa la versione.
+
+### Controllare le fatture: `validate`
+
+`validate` controlla uno o più file, come la funzione `validate`, e stampa per ciascuno i problemi:
+gravità, codice del SdI (`—` per gli avvisi della libreria), campo e, sotto, il messaggio.
+
+```sh
+npx fattura-elettronica-ts validate fattura.xml
+```
+
+```text
+fattura.xml
+  errore 00300 FatturaElettronicaHeader.DatiTrasmissione.IdTrasmittente.IdCodice
+    L'IdCodice del trasmittente 01234567890 non è valido: la cifra di controllo non è quella attesa.
+  errore 00301 FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.IdFiscaleIVA.IdCodice
+    La partita IVA 01234567890 non è valida: la cifra di controllo non è quella attesa.
+  errore 00306 FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.CodiceFiscale
+    Il codice fiscale 09876543210 non è valido: la cifra di controllo non è quella attesa.
+  avviso —     FatturaElettronicaBody[0].DatiGenerali.DatiTrasporto.DatiAnagraficiVettore.IdFiscaleIVA.IdCodice
+    La partita IVA 24681012141 non è valida: la cifra di controllo non è quella attesa.
+
+1 file: 0 validi, 1 con errori (3 errori, 1 avviso)
+```
+
+Più file si passano tutti insieme (`fatture/*.xml` lo espande la shell; le cartelle non si
+esplorano). Un file che non si legge si segnala, e gli altri si controllano lo stesso. Il codice di
+uscita, per gli script e la CI, è il peggiore tra i file:
+
+| Codice | Significato                                                                                                                 |
+| ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | nessun errore, anche con avvisi                                                                                             |
+| `1`    | almeno un errore di validazione: il SdI scarterebbe la fattura                                                              |
+| `2`    | impossibile controllare: file mancante, non FatturaPA, `.p7m` rotto, argomenti sbagliati (o, con `extract`, file esistente) |
+
+Le opzioni:
+
+- `--json` stampa un array con un elemento per file: `{ file, valid, lenient?, problems }`, con i
+  problemi come li dà la funzione `validate`, oppure `{ file, error: { code, message } }` per un file
+  che non si legge. Il `code` è quello di `ParseError` (`xml.*`) o di `P7mError` (`p7m.*`), oppure
+  `file.read` se il file manca o non si apre. `lenient` c'è solo per un `.p7m`: `true` se la busta
+  era malformata e si è letta in modo tollerante.
+- `--today AAAA-MM-GG` è la data di riferimento del controllo sulle date nel futuro (00403), come
+  l'opzione `today` della funzione; di default è oggi.
+- `--sdi-name` controlla anche il nome del file come il SdI (00001), come l'opzione `fileName`. Si
+  controlla solo il nome finale, senza cartelle; con stdin non c'è un nome, e l'opzione si ignora.
+
+```sh
+npx fattura-elettronica-ts validate --json --today 2025-01-31 fattura.xml fattura.xml.p7m
+npx fattura-elettronica-ts validate --sdi-name IT01234567890_00001.xml
+```
+
+I colori ci sono solo se l'uscita è un terminale, e mai con la variabile d'ambiente `NO_COLOR`.
+
+### Leggere una fattura: `show`
+
+`show` stampa il contenuto di una fattura come JSON indentato: l'oggetto di `parse`, con i valori
+come stanno nel file. Non la valida. Esce con `0`, o `2` se il file non si legge; una busta `.p7m`
+letta in modo tollerante si segnala su stderr.
+
+```sh
+npx fattura-elettronica-ts show fattura.xml.p7m
+```
+
+### Estrarre XML e allegati: `extract`
+
+`extract` salva in una cartella (`--dir`, di default la corrente, creata se manca) l'XML di un
+`.p7m`, con il nome del file senza `.p7m` (da stdin `fattura.xml`), e gli allegati di tutti i body
+della fattura. Gli allegati compressi si salvano come sono, senza decomprimerli. Stampa i file
+scritti.
+
+```sh
+npx fattura-elettronica-ts extract fattura.xml.p7m --dir estratti
+```
+
+```text
+estratti/fattura.xml
+```
+
+I nomi degli allegati li sceglie chi emette la fattura: si tiene solo il nome finale, senza
+cartelle né caratteri non validi, quindi nessun file finisce fuori dalla cartella. Un nome vuoto
+diventa `allegato-N`, un doppione `nome-2.pdf`. Un file che esiste già non si sovrascrive: senza
+`--force`, `extract` esce con `2` prima di scrivere qualunque cosa. Se non c'è nulla da estrarre lo
+dice ed esce con `0`.
+
 ## Cosa fa
 
 - **Formati**: FPR12 (verso privati) e FPA12 (verso la PA), con un modello unico; le regole della
@@ -440,8 +536,8 @@ console.log(options);
   base64 e PEM, le buste annidate e i file malformati noti; non verifica la firma.
 - **`sdiFileName`**: il nome del file da inviare al SdI, dall'identificativo e dal progressivo
   che sceglie il gestionale; l'opzione `fileName` di `validate` e `build` controlla un nome.
-
-In programma: una riga di comando.
+- **Da terminale**: `validate`, `show` ed `extract` su file `.xml` e `.p7m`, con i codici di uscita
+  e l'uscita in JSON per script e CI (vedi [Da terminale](#da-terminale)).
 
 ## Cosa non fa
 
