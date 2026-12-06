@@ -492,26 +492,31 @@ npx fattura-elettronica-ts show fattura.xml.p7m
 
 ### Estrarre XML e allegati: `extract`
 
-`extract` salva in una cartella (`--dir`, di default la corrente, creata se manca) l'XML di un
-`.p7m`, con il nome del file senza `.p7m` (e `.xml` in fondo se manca; da stdin `fattura.xml`), e
-gli allegati di tutti i body della fattura. Gli allegati compressi si salvano come sono, senza
-decomprimerli. Stampa i file scritti.
+`extract` salva l'XML di un `.p7m` e gli allegati di tutti i body della fattura. Accetta più file,
+e ogni fattura va nella sua sottocartella di `--dir` (di default la cartella corrente, creata se
+manca): il nome del file senza `.p7m` e senza `.xml`, oppure `fattura` da stdin. Così gli allegati
+con lo stesso nome di fatture diverse, come `Fattura.pdf`, non si scontrano; se due file danno la
+stessa sottocartella (`a.xml` e `a.xml.p7m`) la seconda prende `-2` (`a-2`). L'XML del `.p7m` ha il
+nome del file senza `.p7m` (e `.xml` in fondo se manca; da stdin `fattura.xml`). Gli allegati
+compressi si salvano come sono, senza decomprimerli. Stampa i file scritti.
 
 ```sh
-npx fattura-elettronica-ts extract fattura.xml.p7m --dir estratti
+npx fattura-elettronica-ts extract fattura.xml.p7m IT01234567890_00001.xml --dir estratti
 ```
 
 ```text
-estratti/fattura.xml
+estratti/fattura/fattura.xml
+Nessun file da estrarre in IT01234567890_00001.xml: né busta .p7m né allegati.
 ```
 
 I nomi degli allegati li sceglie chi emette la fattura: si tiene solo il nome finale, senza
-cartelle né caratteri non validi, quindi nessun file finisce fuori dalla cartella. Un nome oltre
-200 byte si accorcia, tenendo l'estensione; un nome vuoto diventa `allegato-N`, un doppione
+cartelle né caratteri non validi, quindi nessun file finisce fuori dalla sua sottocartella. Un nome
+oltre 200 byte si accorcia, tenendo l'estensione; un nome vuoto diventa `allegato-N`, un doppione
 `nome-2.pdf`, e così un allegato con il nome del file d'ingresso. Un file che esiste già non si
-sovrascrive: senza `--force`, `extract` esce con `2` prima di scrivere qualunque cosa. Il file
-d'ingresso non si sovrascrive mai, neanche con `--force`. Se non c'è nulla da estrarre lo
-dice ed esce con `0`.
+sovrascrive: senza `--force`, di quella fattura non si scrive nulla. Il file d'ingresso non si
+sovrascrive mai, neanche con `--force`. Ogni fattura va per conto suo, come in `validate`: un file
+illeggibile o con file già esistenti si segnala, le altre si estraggono, e il codice di uscita è il
+peggiore. Se non c'è nulla da estrarre lo dice, ed è un'uscita `0`.
 
 ## Cosa fa
 

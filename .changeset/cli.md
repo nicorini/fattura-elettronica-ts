@@ -19,10 +19,12 @@ sono sbagliati; con più file vince il peggiore.
   `fileName`; con stdin si ignora. Colori solo sul terminale, mai con `NO_COLOR`.
 - `show <file>` stampa il contenuto di una fattura come JSON indentato, con i campi del modello
   di `parse`. Non la valida.
-- `extract <file> [--dir <cartella>] [--force]` salva in una cartella l'XML di un `.p7m` (il nome
-  del file senza `.p7m`, con `.xml` in fondo se manca) e gli allegati di tutti i body, compressi
-  come sono. I nomi degli allegati tengono solo il nome
-  finale, senza cartelle né caratteri non validi e al più 200 byte, quindi non scrivono mai fuori
-  dalla cartella; un nome vuoto diventa `allegato-N`, un doppione `nome-2.pdf`. Un file esistente
-  non si sovrascrive: senza `--force` esce con `2` prima di scrivere qualunque cosa; il file
+- `extract <file…> [--dir <cartella>] [--force]` salva l'XML di un `.p7m` (il nome del file senza
+  `.p7m`, con `.xml` in fondo se manca) e gli allegati di tutti i body, compressi come sono. Ogni
+  fattura va nella sua sottocartella di `--dir`, con il nome del file senza `.p7m` e `.xml`
+  (`fattura` da stdin, `-2` sui doppioni), così gli allegati con lo stesso nome di fatture diverse
+  non si scontrano. I nomi degli allegati tengono solo il nome finale, senza cartelle né caratteri
+  non validi e al più 200 byte, quindi non scrivono mai fuori dalla cartella; un nome vuoto diventa
+  `allegato-N`, un doppione `nome-2.pdf`. Un file esistente non si sovrascrive: senza `--force`, di
+  quella fattura non si scrive nulla e l'uscita è `2`, ma le altre si estraggono; il file
   d'ingresso non si sovrascrive mai.

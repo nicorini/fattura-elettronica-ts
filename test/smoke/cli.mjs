@@ -5,7 +5,7 @@
 import { spawnSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { basename, join } from 'node:path';
 import process from 'node:process';
 
 const [file, signed] = process.argv.slice(2);
@@ -52,13 +52,18 @@ for (const outcome of outcomes) {
 const missingRun = cli('validate', 'missing.xml');
 check(missingRun.status === 2, `a missing file exited with ${missingRun.status}`);
 
-// The XML of the signed example, written as the file name without .p7m, with .xml added
-// (der.p7m gives der.xml); the example has no attachments.
+// The XML of the signed example, in the subfolder named after the file without .p7m and .xml, with
+// the file name without .p7m and .xml added (der.p7m gives der/der.xml). The examples have no
+// attachments: the official XML has nothing to extract.
 const out = mkdtempSync(join(tmpdir(), 'fattura-smoke-'));
-const extractRun = cli('extract', signed, '--dir', out);
-const xml = join(out, signed.replace(/\.p7m$/, '').replace(/(?<!\.xml)$/i, '.xml'));
+const extractRun = cli('extract', signed, file, '--dir', out);
+const name = basename(signed).replace(/\.p7m$/i, '');
+const xml = join(out, name.replace(/\.xml$/i, ''), name.replace(/(?<!\.xml)$/i, '.xml'));
 check(extractRun.status === 0, `extract exited with ${extractRun.status}: ${extractRun.stderr}`);
-check(extractRun.stdout === `${xml}\n`, `extract printed ${extractRun.stdout}`);
+check(
+  extractRun.stdout === `${xml}\nNessun file da estrarre in ${file}: né busta .p7m né allegati.\n`,
+  `extract printed ${extractRun.stdout}`,
+);
 check(readFileSync(xml).equals(readFileSync(file)), 'extract did not write the XML of the .p7m');
 const againRun = cli('extract', signed, '--dir', out);
 check(againRun.status === 2, `extract over an existing file exited with ${againRun.status}`);

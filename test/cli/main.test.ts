@@ -72,16 +72,15 @@ describe('wrong arguments: a short help on stderr, exit 2', () => {
     expect(run.stderr).toContain("L'opzione --today vuole un valore");
   });
 
-  test.each([
-    [['validate', 'a.xml', '']],
-    [['show', '']],
-    [['extract', '', '--dir', 'out']],
-  ])('%j: an empty file name is a usage error, nothing read', async (args) => {
-    const run = await runCli(args, { files: { 'a.xml': '<a/>' } });
-    expect(run).toMatchObject({ code: 2, stdout: '' });
-    expect(run.stderr).toContain('nome di file vuoto');
-    expect(run.stderr).toContain(`fattura-elettronica-ts ${args[0]} --help`);
-  });
+  test.each([[['validate', 'a.xml', '']], [['show', '']], [['extract', '', '--dir', 'out']]])(
+    '%j: an empty file name is a usage error, nothing read',
+    async (args) => {
+      const run = await runCli(args, { files: { 'a.xml': '<a/>' } });
+      expect(run).toMatchObject({ code: 2, stdout: '' });
+      expect(run.stderr).toContain('nome di file vuoto');
+      expect(run.stderr).toContain(`fattura-elettronica-ts ${args[0]} --help`);
+    },
+  );
 
   test('a value given to an option that takes none', async () => {
     const run = await runCli(['validate', '--json=yes', 'a.xml']);

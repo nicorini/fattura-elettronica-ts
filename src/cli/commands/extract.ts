@@ -17,24 +17,32 @@ import { errnoSuffix, failureText, LENIENT_WARNING } from '../messages.js';
 
 export const extractCommand: Command = {
   name: 'extract',
-  summary: "salva l'XML di un .p7m e gli allegati della fattura",
-  help: `Uso: fattura-elettronica-ts extract <file|-> [--dir <cartella>] [--force]
+  summary: "salva l'XML dei .p7m e gli allegati delle fatture",
+  help: `Uso: fattura-elettronica-ts extract <file…|-> [--dir <cartella>] [--force]
 
-Salva in una cartella l'XML di una fattura firmata .p7m (con il nome del file senza .p7m, e .xml in
-fondo se manca; da stdin fattura.xml) e gli allegati di tutti i body della fattura. Gli allegati
-compressi si salvano come sono, senza decomprimerli. Con - legge da stdin.
+Salva l'XML di una fattura firmata .p7m e gli allegati di tutti i body della fattura, ogni
+fattura nella sua sottocartella: il nome del file senza .p7m e senza .xml (fattura da stdin), con
+-2 se due file danno lo stesso nome. Così gli allegati con lo stesso nome di fatture diverse non si
+scontrano.
+L'XML del .p7m prende il nome del file senza .p7m, con .xml in fondo se manca (da stdin
+fattura.xml). Gli allegati compressi si salvano come sono, senza decomprimerli. Con - legge da
+stdin.
 
 I nomi degli allegati li sceglie chi emette la fattura: si tiene solo il nome finale, senza
 cartelle né caratteri non validi, al più 200 byte (tenendo l'estensione); un nome vuoto diventa
 allegato-N, un doppione nome-2.pdf, come un allegato con il nome del file d'ingresso.
 
+Ogni fattura va per conto suo: un file illeggibile, o con file già esistenti nella sua
+sottocartella, si segnala e gli altri si estraggono.
+
 Opzioni:
-  --dir <cartella>  dove scrivere (creata se manca); di default la cartella corrente
+  --dir <cartella>  dove creare le sottocartelle (creata se manca); di default la cartella corrente
   --force           sovrascrive i file che esistono già, mai il file d'ingresso
   -h, --help        mostra questo aiuto
 
-Codici di uscita: 0 file scritti, o niente da estrarre; 2 file illeggibile, non FatturaPA, allegato
-non valido, file già esistente senza --force (allora non scrive nulla) o argomenti sbagliati.
+Codici di uscita: 0 file scritti, o niente da estrarre; 2 almeno un file illeggibile, non FatturaPA,
+con un allegato non valido o con file già esistenti senza --force (allora di quella fattura non
+scrive nulla), o argomenti sbagliati.
 `,
   options: {
     dir: { type: 'string' },
@@ -248,9 +256,9 @@ function attachmentName(allegato: Allegati, index: number): string {
 }
 
 /**
- * The name, or with `-2`, `-3`… before its extension (at the end for a folder) if a file of the run
- * already has it. Names are compared as macOS and Windows do (case apart, same Unicode form), so
- * none overwrites another.
+ * The name, or with `-2`, `-3`… before its extension (at the end for a folder) if a file of the
+ * run already has it. Names are compared as macOS and Windows do (case apart, same Unicode
+ * form), so none overwrites another.
  */
 function unique(name: string, taken: Set<string>, kind: 'file' | 'folder' = 'file'): string {
   const dot = kind === 'file' ? name.lastIndexOf('.') : -1;
