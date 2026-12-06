@@ -237,3 +237,68 @@ describe('validate, colors', () => {
     expect(run.stdout).not.toContain('\u001b[');
   });
 });
+
+// The name of the file sent to the SdI (00001): the rule and its source are in
+// sdi-file-name.test.ts; here only how the CLI passes the name to validate.
+describe('validate --sdi-name', () => {
+  test('a name the SdI rejects is an error 00001, exit 1', async () => {
+    const run = await runCli(['validate', '--sdi-name', 'fattura.xml'], {
+      files: { 'fattura.xml': valid },
+    });
+    expect(run.code).toBe(1);
+    expect(run.stdout).toMatch(
+      /^fattura\.xml\n {2}errore 00001\n {4}Il nome del file \(fattura\.xml\) /,
+    );
+    expect(run.stdout).toMatch(/\n1 file: 0 validi, 1 con errori \(1 errore\)\n$/);
+  });
+
+  test('a valid name: checked on the final name of the path, no problems', async () => {
+    const run = await runCli(['validate', '--sdi-name', './IT01234567890_00001.xml'], {
+      files: { 'IT01234567890_00001.xml': valid },
+    });
+    expect(run).toMatchObject({
+      code: 0,
+      stderr: '',
+      stdout: './IT01234567890_00001.xml\n  nessun problema\n\n1 file: 1 valido\n',
+    });
+  });
+
+  test('a signed file: .xml.p7m is a valid extension, a wrong name still an error', async () => {
+    const run = await runCli(['validate', '--sdi-name', 'IT01234567890_00001.xml.p7m', 'x.p7m'], {
+      files: { 'IT01234567890_00001.xml.p7m': signed, 'x.p7m': signed },
+    });
+    const [good, bad] = run.stdout.split('\n\n');
+    expect(good).not.toMatch(/ 00001/);
+    expect(bad).toMatch(/^x\.p7m\n {2}errore 00001\n/);
+  });
+
+  test('in --json, the problem of the name is one of the problems of the file', async () => {
+    const run = await runCli(['validate', '--json', '--sdi-name', 'fattura.xml'], {
+      files: { 'fattura.xml': valid },
+    });
+    expect(JSON.parse(run.stdout)).toEqual([
+      {
+        file: 'fattura.xml',
+        valid: false,
+        problems: validate(valid, { fileName: 'fattura.xml' }).problems,
+      },
+    ]);
+  });
+
+  test('without --sdi-name the name is not checked', async () => {
+    const run = await runCli(['validate', 'fattura.xml'], { files: { 'fattura.xml': valid } });
+    expect(run.code).toBe(0);
+  });
+
+  test('ignored with stdin, with a warning on stderr', async () => {
+    const run = await runCli(['validate', '--sdi-name', '-', 'IT01234567890_00001.xml'], {
+      stdin: valid,
+      files: { 'IT01234567890_00001.xml': valid },
+    });
+    expect(run.code).toBe(0);
+    expect(run.stdout).toMatch(/^-\n {2}nessun problema\n/);
+    expect(run.stderr).toBe(
+      '--sdi-name non vale con stdin (-): il nome del file non si controlla.\n',
+    );
+  });
+});

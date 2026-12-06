@@ -1,6 +1,7 @@
 import { parseCommandArgs, UsageError } from './args.js';
 import type { Command } from './command.js';
 import { extractCommand } from './commands/extract.js';
+import { showCommand } from './commands/show.js';
 import { validateCommand } from './commands/validate.js';
 import { Exit, type ExitCode } from './exit.js';
 import type { Io } from './io.js';
@@ -8,7 +9,7 @@ import { version } from './version.js';
 
 const PROGRAM = 'fattura-elettronica-ts';
 
-const commands: readonly Command[] = [validateCommand, extractCommand];
+const commands: readonly Command[] = [validateCommand, showCommand, extractCommand];
 
 const usage = `Uso: ${PROGRAM} <comando> [opzioni]`;
 
