@@ -10,7 +10,7 @@ import {
 } from '../../index.js';
 import { type ParsedArgs, UsageError } from '../args.js';
 import type { Command } from '../command.js';
-import { Exit, type ExitCode } from '../exit.js';
+import { Exit, type ExitCode, worst } from '../exit.js';
 import { type InputFile, readInput, STDIN } from '../input.js';
 import type { Io } from '../io.js';
 import { errnoSuffix, failureText, LENIENT_WARNING } from '../messages.js';
@@ -53,11 +53,56 @@ interface Extracted {
 class ExtractFailure extends Error {}
 
 async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
-  const [source, ...others] = args.positionals;
-  if (source === undefined) throw new UsageError('Indica il file da estrarre, o - per stdin.');
-  if (others.length > 0) throw new UsageError('extract estrae un file alla volta.');
+  const sources = args.positionals;
+  if (sources.length === 0) {
+    throw new UsageError('Indica almeno un file da estrarre, o - per stdin.');
+  }
+  if (sources.filter((source) => source === STDIN).length > 1) {
+    throw new UsageError('stdin (-) si legge una volta sola.');
+  }
   const dir = typeof args.values.dir === 'string' ? args.values.dir : '';
   const force = args.values.force === true;
+  const folder = resolve(io.cwd, dir);
+  const codes: ExitCode[] = [];
+  for (const [source, subfolder] of subfolders(sources, folder, io)) {
+    codes.push(await extractInvoice(source, join(dir, subfolder), force, io));
+  }
+  return worst(codes);
+}
+
+/**
+ * The subfolder of each input: its name without `.p7m` and then `.xml`, or `fattura` from stdin,
+ * with `-2`, `-3`… on doubles. It never takes the name of an input that is in `folder`.
+ */
+function subfolders(sources: readonly string[], folder: string, io: Io): Map<string, string> {
+  const taken = new Set<string>();
+  for (const source of sources) {
+    const path = resolve(io.cwd, source);
+    if (source !== STDIN && dirname(path) === folder) taken.add(fileKey(basename(path)));
+  }
+  const result = new Map<string, string>();
+  for (const source of sources) {
+    if (!result.has(source)) result.set(source, unique(subfolderName(source), taken, 'folder'));
+  }
+  return result;
+}
+
+function subfolderName(source: string): string {
+  if (source === STDIN) return 'fattura';
+  const name = basename(source).replace(/\.p7m$/i, '').replace(/\.xml$/i, '');
+  return safeName(name) ?? 'fattura';
+}
+
+/**
+ * Extracts one invoice in its subfolder `dir`: checks every file before writing
+ * any. A failure goes to stderr and gives exit 2, without stopping the other invoices.
+ */
+async function extractInvoice(
+  source: string,
+  dir: string,
+  force: boolean,
+  io: Io,
+): Promise<ExitCode> {
   try {
     const folder = resolve(io.cwd, dir);
     const files = await filesToExtract(source, folder, io);
@@ -201,11 +246,12 @@ function attachmentName(allegato: Allegati, index: number): string {
 }
 
 /**
- * The name, or with `-2`, `-3`… before its extension if a file of the run already has it. Names
- * are compared as macOS and Windows do (case apart, same Unicode form), so none overwrites another.
+ * The name, or with `-2`, `-3`… before its extension (at the end for a folder) if a file of the run
+ * already has it. Names are compared as macOS and Windows do (case apart, same Unicode form), so
+ * none overwrites another.
  */
-function unique(name: string, taken: Set<string>): string {
-  const dot = name.lastIndexOf('.');
+function unique(name: string, taken: Set<string>, kind: 'file' | 'folder' = 'file'): string {
+  const dot = kind === 'file' ? name.lastIndexOf('.') : -1;
   const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
   let candidate = name;
   for (let n = 2; taken.has(fileKey(candidate)); n++) candidate = `${stem}-${n}${extension}`;
