@@ -32,6 +32,11 @@ const MAX_ENVELOPES = 5;
  * on top of another, are opened up to 5. Bytes after the envelope (a newline added by a mail
  * client) are ignored.
  *
+ * A malformed file that signing software is known to write is still read, with `lenient: true`:
+ * containers left open at the end of the file (a damaged or missing end-of-contents) or a last
+ * piece of content that runs to the end of the file (the Enel case). Then the XML is cut after
+ * the closing tag of its root. A file cut short gives the XML read so far, which `parse` refuses.
+ *
  * @throws {P7mError} `p7m.malformed` if the input is not a signed envelope, its structure is
  * broken, its base64 or PEM is not valid, or it goes past the limits above; `p7m.detached` if it
  * is a detached signature, without the XML.

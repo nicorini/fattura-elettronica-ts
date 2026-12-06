@@ -5,7 +5,9 @@ export type P7mErrorCode = 'p7m.malformed' | 'p7m.detached';
  * Thrown by `extractP7m` when it can't get the XML out of the file.
  *
  * - `p7m.malformed`: the file is not a CMS `SignedData` envelope (PKCS#7), or its structure is
- *   broken: an empty file, an XML instead of a `.p7m`, a file cut short or altered.
+ *   broken even for the tolerant reading: an empty file, an XML instead of a `.p7m`, a file
+ *   altered; or its base64 or PEM is not valid, or it goes past the limits against hostile files
+ *   (envelopes, base64 encodings or elements nested too deep).
  * - `p7m.detached`: the envelope is a detached signature: it holds the signature but not the
  *   signed XML, which travels in another file.
  *

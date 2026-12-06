@@ -1,6 +1,8 @@
-// A strict reader of DER and BER (ITU-T X.690): tags, definite and indefinite lengths, nothing
-// else. It reads the whole element and checks that every child fills its parent exactly, so a
-// byte inserted anywhere in the structure is an error even where the content is never used.
+// A reader of DER and BER (ITU-T X.690): tags, definite and indefinite lengths, nothing else.
+// It reads the whole element and checks that every child fills its parent exactly, so a byte
+// inserted anywhere in the structure is an error even where the content is never used. Its
+// tolerant mode forgives only what is left open at the end of the file (see readElement).
+// Nothing grows with the declared lengths: elements are views on the input, depth is capped.
 
 /** An element: its first identifier byte, and its contents (primitive) or children. */
 export interface BerElement {
@@ -17,6 +19,9 @@ export class BerError extends Error {}
 
 const CONSTRUCTED = 0x20;
 
+// An envelope goes about 12 deep; deeper is a file built to exhaust the stack.
+const MAX_DEPTH = 64;
+
 /**
  * The first element of `bytes`; what follows it is ignored.
  *
@@ -26,7 +31,7 @@ const CONSTRUCTED = 0x20;
  * ends before the file, nothing is forgiven: a byte inserted there stays an error.
  */
 export function readElement(bytes: Uint8Array, lenient = false): BerElement {
-  return read(bytes, 0, bytes.length, lenient).element;
+  return read(bytes, 0, bytes.length, lenient, 1).element;
 }
 
 /** The element at `at`, which must end by `limit`, and where it ends. */
@@ -35,7 +40,9 @@ function read(
   at: number,
   limit: number,
   lenient: boolean,
+  depth: number,
 ): { element: BerElement; end: number } {
+  if (depth > MAX_DEPTH) throw new BerError('nested too deep');
   if (at >= limit) throw new BerError('element missing');
   const tag = bytes[at++] as number;
   // Tag 0 is reserved for the end-of-contents of an indefinite length.
@@ -60,7 +67,7 @@ function read(
       if (lenient && limit === bytes.length && at + 2 >= limit) {
         return { element: { tag, value: EMPTY, children }, end: limit };
       }
-      const child = read(bytes, at, limit, lenient);
+      const child = read(bytes, at, limit, lenient, depth + 1);
       children.push(child.element);
       at = child.end;
     }
@@ -87,7 +94,7 @@ function read(
 
   const children: BerElement[] = [];
   while (at < end) {
-    const child = read(bytes, at, end, lenient);
+    const child = read(bytes, at, end, lenient, depth + 1);
     children.push(child.element);
     at = child.end;
   }

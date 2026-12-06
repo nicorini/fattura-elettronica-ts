@@ -88,6 +88,36 @@ describe('extractP7m stops at its limits', () => {
     );
   });
 
+  test.each([
+    ['definite', [0x30, 0x84, 0xff, 0xff, 0xff, 0xff]],
+    ['indefinite', [0x30, 0x80]],
+  ])('refuses elements nested 200 000 deep, %s, at once', (_, header) => {
+    const deep = new Uint8Array(header.length * 200_000);
+    for (let at = 0; at < deep.length; at += header.length) deep.set(header, at);
+    const start = performance.now();
+    expect(() => extractP7m(deep)).toThrow(expect.objectContaining(malformed));
+    expect(performance.now() - start).toBeLessThan(500);
+  });
+
+  test('refuses an envelope whose content is nested 100 pieces deep', () => {
+    const piece = new Uint8Array([0x04, 3, ...new TextEncoder().encode('<a/')]);
+    const head = new Uint8Array(200);
+    for (let at = 0; at < head.length; at += 2) head.set([0x24, 0x80], at);
+    // 100 constructed OCTET STRING of indefinite length, one inside the other, closed properly.
+    const eContent = Buffer.concat([head, piece, new Uint8Array(200)]);
+    const encapContentInfo = der(0x30, oid(1), der(0xa0, eContent));
+    const signedData = der(0x30, new Uint8Array([0x02, 1, 1]), der(0x31), encapContentInfo);
+    const envelope = der(0x30, oid(2), der(0xa0, signedData));
+    expect(() => extractP7m(envelope)).toThrow(expect.objectContaining(malformed));
+  });
+
+  test.each([
+    ['4 bytes, past the end of the file', [0x30, 0x84, 0xff, 0xff, 0xff, 0xff, 0x06, 0x00]],
+    ['8 bytes', [0x30, 0x88, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0xff, 0x06, 0x00]],
+  ])('refuses a huge length, on %s', (_, file) => {
+    expect(() => extractP7m(new Uint8Array(file))).toThrow(expect.objectContaining(malformed));
+  });
+
   test('decodes base64 3 times, refuses 4', () => {
     const three = base64(fixture('base64-twice.p7m'));
     expect(extractP7m(three).xml).toEqual(new Uint8Array(xml));
