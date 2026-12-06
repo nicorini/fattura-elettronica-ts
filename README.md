@@ -119,8 +119,8 @@ console.log(fattura.FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.An
 ```
 
 Il file si passa com'è arrivato: byte in DER o BER, oppure testo in base64 (anche codificato più
-volte) o PEM, come byte o come stringa. Le buste annidate, una firma aggiunta sopra l'altra, si
-aprono tutte. Un file malformato ma leggibile, come quelli che alcuni software di firma producono,
+volte, fino a 3) o PEM, come byte o come stringa. Le buste annidate, una firma aggiunta sopra
+l'altra, si aprono tutte, fino a 5. Un file malformato ma leggibile, come quelli che alcuni software di firma producono,
 dà comunque l'XML, con `lenient: true`. Se non riesce, `extractP7m` lancia `P7mError` con un
 `code` stabile: `p7m.malformed` (non è una busta firmata, o la sua struttura è rotta) oppure
 `p7m.detached` (firma staccata: la busta non contiene l'XML).
