@@ -122,11 +122,12 @@ Il file si passa com'è arrivato: byte in DER o BER, oppure testo in base64 (anc
 volte) o PEM, come byte o come stringa. Le buste annidate, una firma aggiunta sopra l'altra, si
 aprono tutte. Un file malformato ma leggibile, come quelli che alcuni software di firma producono,
 dà comunque l'XML, con `lenient: true`. Se non riesce, `extractP7m` lancia `P7mError` con un
-`code` stabile: `p7m.malformed` (non è una busta firmata, o è rovinata o manomessa) oppure
+`code` stabile: `p7m.malformed` (non è una busta firmata, o la sua struttura è rotta) oppure
 `p7m.detached` (firma staccata: la busta non contiene l'XML).
 
 `extractP7m` non verifica la firma e non legge chi ha firmato: un XML estratto non dice che la
-firma è valida. L'ingresso `/p7m` è separato e pesa pochi kB: chi non legge `.p7m` non lo carica.
+firma è valida. Rifiuta solo le buste con la struttura rotta: un file modificato che conserva una
+struttura valida dà comunque il suo XML, e solo la verifica della firma se ne accorge. L'ingresso `/p7m` è separato e pesa pochi kB: chi non legge `.p7m` non lo carica.
 
 ### Creare una fattura
 
