@@ -134,8 +134,8 @@ describe('extract, names of the attachments', () => {
   // File systems refuse names over 255 bytes: cut before, else some files would be written and
   // then the run would fail.
   test.each([
-    ['a'.repeat(300) + '.pdf', 'a'.repeat(196) + '.pdf'],
-    ['è'.repeat(150) + '.pdf', 'è'.repeat(98) + '.pdf'],
+    [`${'a'.repeat(300)}.pdf`, `${'a'.repeat(196)}.pdf`],
+    [`${'è'.repeat(150)}.pdf`, `${'è'.repeat(98)}.pdf`],
     ['a'.repeat(300), 'a'.repeat(200)],
   ])('a name over 200 bytes is cut to 200, keeping the extension', async (name, written) => {
     const run = await runCli(['extract', 'fattura.xml'], {
