@@ -52,11 +52,11 @@ for (const outcome of outcomes) {
 const missingRun = cli('validate', 'missing.xml');
 check(missingRun.status === 2, `a missing file exited with ${missingRun.status}`);
 
-// The XML of the signed example, written as the file name without .p7m; the example has no
-// attachments.
+// The XML of the signed example, written as the file name without .p7m, with .xml added
+// (der.p7m gives der.xml); the example has no attachments.
 const out = mkdtempSync(join(tmpdir(), 'fattura-smoke-'));
 const extractRun = cli('extract', signed, '--dir', out);
-const xml = join(out, signed.replace(/\.p7m$/, ''));
+const xml = join(out, signed.replace(/\.p7m$/, '').replace(/(?<!\.xml)$/i, '.xml'));
 check(extractRun.status === 0, `extract exited with ${extractRun.status}: ${extractRun.stderr}`);
 check(extractRun.stdout === `${xml}\n`, `extract printed ${extractRun.stdout}`);
 check(readFileSync(xml).equals(readFileSync(file)), 'extract did not write the XML of the .p7m');
