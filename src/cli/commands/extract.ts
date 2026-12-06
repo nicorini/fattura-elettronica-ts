@@ -117,15 +117,17 @@ function bytesOf(allegato: Allegati): Uint8Array {
 }
 
 /**
- * The name of the XML of a `.p7m`: the file without `.p7m`, or with `.xml` added when the envelope
- * was recognized by its content and the name has no `.p7m` (else it would be the file itself).
+ * The name of the XML of a `.p7m`: the file without `.p7m`, with `.xml` added when what is left
+ * does not end with it (`firmata.p7m`). A name without `.p7m`, an envelope recognized by its
+ * content, always gets `.xml` added, else it would be the file itself.
  */
 function xmlName(source: string): string {
   if (source === STDIN) return 'fattura.xml';
-  const name = safeName(basename(source)) ?? 'fattura';
+  const name = basename(source);
   const withoutP7m = name.replace(/\.p7m$/i, '');
-  if (withoutP7m === name) return `${name}.xml`;
-  return safeName(withoutP7m) ?? 'fattura.xml';
+  if (withoutP7m !== name && /\.xml$/i.test(withoutP7m))
+    return safeName(withoutP7m) ?? 'fattura.xml';
+  return safeName(`${withoutP7m}.xml`) ?? 'fattura.xml';
 }
 
 /**

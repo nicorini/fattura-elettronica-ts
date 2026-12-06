@@ -221,6 +221,14 @@ describe('extract, the XML of a .p7m', () => {
     );
   });
 
+  test.each([
+    ['firmata.p7m', 'firmata.xml'],
+    ['firmata.XML.P7M', 'firmata.XML'],
+  ])('%s: without .p7m, .xml is added when the name does not end with it', async (file, xml) => {
+    const run = await runCli(['extract', file], { files: { [file]: signedOfficial } });
+    expect(run).toMatchObject({ code: 0, stdout: `${xml}\n` });
+  });
+
   test('from stdin it is fattura.xml', async () => {
     const run = await runCli(['extract', '-'], { stdin: signedOfficial });
     expect(run).toMatchObject({ code: 0, stdout: 'fattura.xml\n' });
