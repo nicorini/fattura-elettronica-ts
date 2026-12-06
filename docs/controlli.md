@@ -63,6 +63,16 @@ l'eccezione li raccoglie tutti.
 | `create.importoTotaleDocumento` | manca `ImportoTotaleDocumento` e `createInvoice` non può calcolarlo: il documento ha uno `ScontoMaggiorazione` (il formato non dice se lo sconto si applica prima o dopo l'IVA), o un `DatiRiepilogo` dell'ingresso non ha importi e non se ne possono calcolare, perché ripete `AliquotaIVA` e `Natura` di un riepilogo precedente o nessuna riga né cassa le ha |
 | `create.importoPagamento`       | un `DettaglioPagamento` senza `ImportoPagamento` non è l'unico del corpo (la divisione in più rate la indica l'utente), o è l'unico e un `DatiRiepilogo` dell'ingresso in split payment (`EsigibilitaIVA` `S`) non ha un'`Imposta` che si possa calcolare                                                                                                         |
 
+### Busta `.p7m`
+
+Gli stessi codici di `P7mError`, l'eccezione di `extractP7m` (tipo `P7mErrorCode`, ingresso
+`fattura-elettronica-ts/p7m`): `validate` non li dà mai.
+
+| Codice          | Cosa segnala                                                                                                                                                                                             |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `p7m.malformed` | il file non è una busta firmata (`SignedData`), la sua struttura è rovinata anche in lettura tollerante, il base64 o il PEM non sono validi, o supera i limiti (buste annidate, profondità, decodifiche) |
+| `p7m.detached`  | firma staccata: la busta contiene la firma ma non l'XML                                                                                                                                                  |
+
 ### Struttura (XSD)
 
 Il file non rispetta lo schema XSD 1.2.3: il SdI lo scarta con il codice 00200, che è il `sdiCode`
