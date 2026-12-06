@@ -1,6 +1,6 @@
 {
   "name": "fattura-elettronica-ts",
-  "version": "0.3.0",
+  "version": "0.5.0",
   "description": "Fattura elettronica italiana (FatturaPA) in TypeScript: modello tipizzato 1:1 con l'XSD, lettura e scrittura dell'XML, validazione XSD e controlli del SdI con i codici ufficiali.",
   "keywords": [
     "fattura elettronica",
@@ -33,7 +33,14 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
+    "./p7m": {
+      "types": "./dist/p7m.d.ts",
+      "default": "./dist/p7m.js"
+    },
     "./package.json": "./package.json"
+  },
+  "bin": {
+    "fattura-elettronica-ts": "dist/cli.js"
   },
   "files": [
     "dist"
@@ -41,7 +48,7 @@
   "scripts": {
     "build": "tsdown",
     "size": "node scripts/size.ts",
-    "typecheck": "tsc && tsc -p test && tsc -p scripts",
+    "typecheck": "tsc && tsc -p src/cli && tsc -p test && tsc -p scripts",
     "test": "vitest run",
     "lint": "biome check",
     "fix": "biome check --write",

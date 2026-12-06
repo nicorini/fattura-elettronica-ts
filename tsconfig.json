@@ -23,5 +23,7 @@
     "noEmit": true,
     "skipLibCheck": true
   },
-  "include": ["src"]
+  "include": ["src"],
+  // The CLI has its own tsconfig, with the Node types.
+  "exclude": ["src/cli"]
 }

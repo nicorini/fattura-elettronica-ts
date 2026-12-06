@@ -5,6 +5,11 @@
 export const ELENCO_CONTROLLI = 'Elenco controlli SdI 2.1';
 /** Allegato A – Specifiche tecniche, 1.10 (20/11/2026): invoices between private parties. */
 export const ALLEGATO_A = 'Allegato A, Specifiche tecniche 1.10';
+/**
+ * Specifiche tecniche del Sistema di Interscambio, 1.8.5: how files reach the SdI, their name
+ * included.
+ */
+export const SPECIFICHE_SDI = 'Specifiche tecniche del SdI 1.8.5';
 /** Specifiche tecniche operative del formato FatturaPA, 1.5 (20/11/2026). */
 export const SPECIFICHE_FORMATO = 'Specifiche tecniche del formato FatturaPA 1.5';
 /**

@@ -1,5 +1,94 @@
 # fattura-elettronica-ts
 
+## 0.5.0
+
+### Modifiche minor
+
+- 393d794: Allegati senza base64 a mano. `extractAttachment(allegato)` restituisce i byte di un allegato
+  (`Allegati`) decodificando `Attachment`, con spazi e a capo ignorati; non decomprime, quindi con
+  `AlgoritmoCompressione` i byte sono quelli compressi. `createAttachment({ NomeAttachment,
+  FormatoAttachment, bytes })` crea l'`Allegati` dai byte di un file, con il base64 su una riga.
+  
+  Se `Attachment` non è base64 valido, `extractAttachment` lancia `AttachmentError` con il codice
+  `attachment.base64` (tipo `AttachmentErrorCode`).
+  
+  `validate` su un XML (testo o byte) più grande di 5.000.000 byte dà l'avviso `sdi.00003.warn`: il
+  SdI scarta i file oltre i 5 MB. Le fonti non dicono se 5 MB sono 5.000.000 o 5.242.880 byte, e
+  l'avviso usa la soglia più bassa. Sull'oggetto non c'è: la dimensione del file non si conosce.
+  Nuovi codici `sdi.00003.warn` e `attachment.base64`.
+- 393d794: Nuovo comando da terminale `fattura-elettronica-ts`, per controllare e leggere le fatture senza
+  scrivere codice: `npx fattura-elettronica-ts validate fattura.xml`. Serve Node ≥ 22. Ogni comando
+  legge file `.xml` e firmati `.p7m` (il `.p7m` si riconosce dal contenuto, non dall'estensione), e
+  con `-` legge da stdin. `--help` spiega i comandi, `--version` stampa la versione. Il codice di
+  uscita è `0` se non ci sono errori (anche con avvisi), `1` se c'è almeno un errore di validazione,
+  `2` se un file non si può controllare (manca, non è una FatturaPA, `.p7m` rotto) o gli argomenti
+  sono sbagliati; con più file vince il peggiore.
+  
+  - `validate <file…>` controlla uno o più file, come la funzione `validate`, e stampa i problemi
+    con il codice del SdI. Un file illeggibile si segnala e si va avanti con gli altri. `--json`
+    stampa un array con un elemento per file: `{ file, valid, lenient?, problems }`, oppure
+    `{ file, error: { code, message } }` per un file illeggibile (`file.read`, `p7m.*`, `xml.*`).
+    `--today AAAA-MM-GG` è la data di riferimento del controllo 00403, come l'opzione `today`.
+    `--sdi-name` controlla anche il nome del file come il SdI (errore `sdi.00001`), come l'opzione
+    `fileName`; con stdin si ignora. Su un `.p7m` l'avviso `sdi.00003.warn` (oltre 5.000.000 byte)
+    misura il file firmato, che è quello che si invia al SdI, non l'XML che contiene, e compare una
+    volta sola. Colori solo sul terminale, mai con `NO_COLOR`.
+  - `show <file>` stampa il contenuto di una fattura come JSON indentato, con i campi del modello
+    di `parse`. Non la valida.
+  - `extract <file…> [--dir <cartella>] [--force]` salva l'XML di un `.p7m` (il nome del file senza
+    `.p7m`, con `.xml` in fondo se manca) e gli allegati di tutti i body, compressi come sono. Ogni
+    fattura va nella sua sottocartella di `--dir`, con il nome del file senza `.p7m` e `.xml`
+    (`fattura` da stdin, `-2` sui doppioni), così gli allegati con lo stesso nome di fatture diverse
+    non si scontrano. I nomi degli allegati tengono solo il nome finale, senza cartelle né caratteri
+    non validi e al più 200 byte, quindi non scrivono mai fuori dalla cartella; un nome vuoto diventa
+    `allegato-N`, un doppione `nome-2.pdf`. Un file esistente non si sovrascrive: senza `--force`, di
+    quella fattura non si scrive nulla e l'uscita è `2`, ma le altre si estraggono; il file
+    d'ingresso non si sovrascrive mai.
+- 393d794: Nome file SdI. `sdiFileName` compone il nome del file da inviare al SdI,
+  `<paese><identificativo>_<progressivo>.xml` (o `.xml.p7m` con `signed: true`), per esempio
+  `sdiFileName({ ...IdTrasmittente, progressivo: '00001' })` dà `IT01234567890_00001.xml`. Il
+  progressivo lo sceglie e lo conserva il gestionale: la libreria non lo conta e non sa se un nome è
+  già stato inviato. Se i dati non danno un nome valido, lancia `SdiFileNameError` con il codice
+  `fileName.invalid` (tipo `SdiFileNameErrorCode`).
+  
+  Nuova opzione `fileName` di `validate` e `build`: controlla il nome del file come fa il SdI. Un nome
+  che il SdI scarta è l'errore `sdi.00001` (quindi `build` non scrive la fattura); un nome valido solo
+  ignorando le maiuscole, come `.XML`, è l'avviso `sdi.00001.warn`, perché le Specifiche non dicono
+  se il SdI lo accetta. Senza l'opzione il nome non si controlla. Nuovi codici `sdi.00001`,
+  `sdi.00001.warn` e `fileName.invalid`.
+
+### Modifiche patch
+
+- 393d794: `validate` e `build` controllano anche un allegato di qualche MB. Prima il controllo del base64 di
+  `Attachment` poteva interrompersi su un allegato grande, e la fattura risultava non valida con
+  l'errore `internal.rule`, che impediva a `build` di scriverla.
+
+## 0.4.0
+
+### Modifiche minor
+
+- 41f3be9: Nuovo ingresso `fattura-elettronica-ts/p7m` per le fatture firmate. `extractP7m` estrae l'XML da
+  una busta `.p7m` (CAdES o PKCS#7, codificata in DER o in BER) e lo restituisce come byte, identici
+  a quelli firmati, da passare a `parse`: `const { xml } = extractP7m(file); parse(xml)`. Non
+  verifica la firma e non legge il firmatario. I byte che seguono la busta, come un a capo aggiunto
+  da un client di posta, si ignorano.
+  
+  Il file si passa com'è arrivato, come byte o come stringa: anche in base64 (su una riga o a capo
+  con LF o CRLF, codificato fino a 3 volte) o in PEM, con o senza testo intorno. Le buste annidate,
+  una firma aggiunta sopra l'altra, si aprono tutte, fino a 5.
+  
+  Un file malformato ma leggibile, come quelli che alcuni software di firma producono, dà comunque
+  l'XML, con `lenient: true` nel risultato: la chiusura finale della busta rovinata o mancante, o
+  l'ultimo pezzo del contenuto che dichiara una lunghezza fino alla fine del file (il caso dei file
+  Enel). In questo caso l'XML si taglia dopo il tag di chiusura della radice. Un file valido dà
+  `lenient: false`. Un file manomesso, o costruito per bloccare il programma con annidamenti
+  profondi o lunghezze enormi, dà subito l'errore `p7m.malformed`.
+  
+  Se non riesce, `extractP7m` lancia `P7mError`, con il codice `p7m.malformed` (il file non è una
+  busta firmata, ad esempio un XML passato per sbaglio, la sua struttura è rovinata, il base64 o il
+  PEM non sono validi, o supera i limiti) oppure `p7m.detached` (firma staccata: la busta contiene la
+  firma ma non l'XML). Nuovi codici `p7m.malformed` e `p7m.detached`, nel tipo `P7mErrorCode`.
+
 ## 0.3.0
 
 ### Modifiche minor

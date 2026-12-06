@@ -577,6 +577,13 @@ describe('validate on an altered object', () => {
     ]);
   });
 
+  test('a large Attachment is checked without a bug of the library', () => {
+    const fattura = fpr12();
+    const Attachment = `${'A'.repeat(8_000_000)}AQ==`;
+    firstBody(fattura).Allegati = [{ NomeAttachment: 'a.pdf', Attachment }];
+    expect(validate(fattura).problems).toEqual([]);
+  });
+
   test('an array on a non repeatable field is input.type', () => {
     const fattura = fpr12();
     loose(firstBody(fattura)).DatiGenerali = [firstBody(fattura).DatiGenerali];

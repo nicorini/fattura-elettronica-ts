@@ -19,7 +19,7 @@ Interscambio (SdI).
   il solo file, ognuno con il codice ufficiale (`00423`…), il campo, un messaggio in italiano e il
   documento dell'Agenzia delle Entrate da cui viene. Mai più severi del SdI: nel dubbio, un avviso.
 - **JavaScript standard.** Solo ESM, tipi inclusi, due dipendenze in JavaScript puro e nessuna
-  nativa, meno di 30 kB minificata e compressa. Gira su Node ≥ 22, Bun, Deno, nel browser e su
+  nativa, meno di 35 kB minificata e compressa. Gira su Node ≥ 22, Bun, Deno, nel browser e su
   workerd (vedi [Runtime](#runtime)).
 
 **Stato: 0.x.** La 0.1 è la prima versione pubblicata. Fino alla 1.0 l'API può cambiare da una
@@ -99,6 +99,72 @@ XML malformato, radice sbagliata… Non valida: per sapere se la fattura è corr
 
 Nel browser, passa i byte del file scelto dall'utente:
 `parse(new Uint8Array(await file.arrayBuffer()))`.
+
+### Leggere una fattura firmata (`.p7m`)
+
+Una fattura firmata arriva in una busta `.p7m` (CAdES), che contiene l'XML. `extractP7m`, da
+`fattura-elettronica-ts/p7m`, lo estrae: i byte esatti che sono stati firmati, da passare a
+`parse`.
+
+```ts
+import { readFile } from 'node:fs/promises';
+import { parse } from 'fattura-elettronica-ts';
+import { extractP7m } from 'fattura-elettronica-ts/p7m';
+
+const { xml, lenient } = extractP7m(await readFile('fattura.xml.p7m'));
+if (lenient) console.log('La busta era malformata: XML letto in modo tollerante');
+
+const fattura = parse(xml);
+console.log(fattura.FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.Anagrafica);
+```
+
+Il file si passa com'è arrivato: byte in DER o BER, oppure testo in base64 (anche codificato più
+volte, fino a 3) o PEM, come byte o come stringa. Le buste annidate, una firma aggiunta sopra
+l'altra, si aprono tutte, fino a 5. Un file malformato ma leggibile, come quelli che alcuni software di firma producono,
+dà comunque l'XML, con `lenient: true`. Se non riesce, `extractP7m` lancia `P7mError` con un
+`code` stabile: `p7m.malformed` (non è una busta firmata, o la sua struttura è rotta) oppure
+`p7m.detached` (firma staccata: la busta non contiene l'XML).
+
+`extractP7m` non verifica la firma e non legge chi ha firmato: un XML estratto non dice che la
+firma è valida. Rifiuta solo le buste con la struttura rotta: un file modificato che conserva una
+struttura valida dà comunque il suo XML, e solo la verifica della firma se ne accorge. L'ingresso `/p7m` è separato e pesa pochi kB: chi non legge `.p7m` non lo carica.
+
+### Allegati
+
+Gli allegati di una fattura (di solito il PDF di cortesia) stanno nel campo `Attachment` in
+base64. `createAttachment` lo scrive dai byte del file, `extractAttachment` ne restituisce i byte.
+
+```ts
+import { readFile } from 'node:fs/promises';
+import { createAttachment, extractAttachment, parse } from 'fattura-elettronica-ts';
+
+const fattura = parse(await readFile('fattura.xml'));
+
+// Allegare un file: i suoi byte (qui un testo; un PDF con readFile) diventano il base64.
+const ordine = createAttachment({
+  NomeAttachment: 'ordine.txt',
+  FormatoAttachment: 'TXT',
+  DescrizioneAttachment: 'Ordine del cliente',
+  bytes: new TextEncoder().encode('Ordine n. 42'),
+});
+for (const body of fattura.FatturaElettronicaBody) body.Allegati = [ordine];
+
+// Leggere gli allegati: i byte di ciascuno, da salvare o mostrare.
+for (const body of fattura.FatturaElettronicaBody) {
+  for (const allegato of body.Allegati ?? []) {
+    const bytes = extractAttachment(allegato);
+    console.log(allegato.NomeAttachment, bytes.length, 'byte');
+  }
+}
+```
+
+`extractAttachment` ignora spazi e a capo nel base64; se non è valido lancia `AttachmentError` con
+il `code` stabile `attachment.base64`. Non decomprime: con `AlgoritmoCompressione` i byte sono
+quelli compressi, così come sono nella fattura.
+
+Il SdI scarta un file oltre i 5 MB (codice 00003), e gli allegati contano. `validate` su un XML
+più grande di 5.000.000 byte dà l'avviso `sdi.00003.warn`; sull'oggetto non può saperlo, perché
+la dimensione del file si conosce solo dopo `build`.
 
 ### Creare una fattura
 
@@ -276,6 +342,34 @@ Se un dato che serve a un calcolo manca (per esempio l'`ImponibileCassa`), `crea
 `CreateInvoiceError` con l'elenco dei problemi. La struttura non la controlla: ci pensano `build` e
 `validate`.
 
+### Dare il nome al file da inviare
+
+Il SdI scarta un file con il nome sbagliato (codice 00001). Il nome è
+`<paese><identificativo>_<progressivo>.xml`, o `.xml.p7m` se firmato CAdES: `sdiFileName` lo
+compone, e l'opzione `fileName` di `validate` e `build` lo controlla.
+
+```ts
+import { readFile } from 'node:fs/promises';
+import { parse, sdiFileName, validate } from 'fattura-elettronica-ts';
+
+const fattura = parse(await readFile('fattura.xml'));
+const { IdTrasmittente } = fattura.FatturaElettronicaHeader.DatiTrasmissione;
+
+// Il progressivo lo sceglie e lo conserva il gestionale: mai due volte lo stesso.
+const fileName = sdiFileName({ ...IdTrasmittente, progressivo: '00001' });
+console.log(fileName); // IT01234567890_00001.xml
+
+const { problems } = validate(fattura, { fileName: 'fattura-1.xml' });
+console.log(problems.filter((problem) => problem.code === 'sdi.00001')); // nome scartato
+```
+
+L'identificativo è di solito quello di `IdTrasmittente`, ma il SdI non lo confronta con la
+fattura: un intermediario può usare il proprio. Il progressivo ha da 1 a 5 lettere o cifre; se i
+dati non danno un nome valido, `sdiFileName` lancia `SdiFileNameError` (`fileName.invalid`). La
+libreria non conta i progressivi e non ricorda i nomi già usati: un nome inviato due volte lo
+scarta il SdI (00002). Un nome valido solo ignorando le maiuscole (`.XML`) dà l'avviso
+`sdi.00001.warn`, perché le Specifiche non dicono se il SdI lo accetta.
+
 ### Mostrare i problemi all'utente
 
 Ogni problema ha un `path` con i nomi del modello, da collegare al campo del modulo, e un `code`
@@ -321,6 +415,112 @@ const options = codeLists.TipoDocumento.map(({ code, description }) => ({
 console.log(options);
 ```
 
+## Da terminale
+
+Il pacchetto ha anche un comando, `fattura-elettronica-ts`, per controllare e leggere le fatture
+senza scrivere codice. Con `npx` si usa senza installarlo; serve Node ≥ 22.
+
+```sh
+npx fattura-elettronica-ts --help
+```
+
+I comandi sono tre: `validate`, `show` ed `extract`. Ognuno legge file `.xml` e `.p7m` (il `.p7m`
+si riconosce dal contenuto, non dall'estensione) e, al posto del file, `-` legge da stdin.
+`<comando> --help` spiega le opzioni di un comando, `--version` stampa la versione.
+
+### Controllare le fatture: `validate`
+
+`validate` controlla uno o più file, come la funzione `validate`, e stampa per ciascuno i problemi:
+gravità, codice del SdI (`—` per gli avvisi della libreria), campo e, sotto, il messaggio.
+
+```sh
+npx fattura-elettronica-ts validate fattura.xml
+```
+
+```text
+fattura.xml
+  errore 00300 FatturaElettronicaHeader.DatiTrasmissione.IdTrasmittente.IdCodice
+    L'IdCodice del trasmittente 01234567890 non è valido: la cifra di controllo non è quella attesa.
+  errore 00301 FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.IdFiscaleIVA.IdCodice
+    La partita IVA 01234567890 non è valida: la cifra di controllo non è quella attesa.
+  errore 00306 FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.CodiceFiscale
+    Il codice fiscale 09876543210 non è valido: la cifra di controllo non è quella attesa.
+  avviso —     FatturaElettronicaBody[0].DatiGenerali.DatiTrasporto.DatiAnagraficiVettore.IdFiscaleIVA.IdCodice
+    La partita IVA 24681012141 non è valida: la cifra di controllo non è quella attesa.
+
+1 file: 0 validi, 1 con errori (3 errori, 1 avviso)
+```
+
+Più file si passano tutti insieme (`fatture/*.xml` lo espande la shell; le cartelle non si
+esplorano). Un file che non si legge si segnala, e gli altri si controllano lo stesso. Il codice di
+uscita, per gli script e la CI, è il peggiore tra i file:
+
+| Codice | Significato                                                                                                                 |
+| ------ | --------------------------------------------------------------------------------------------------------------------------- |
+| `0`    | nessun errore, anche con avvisi                                                                                             |
+| `1`    | almeno un errore di validazione: il SdI scarterebbe la fattura                                                              |
+| `2`    | impossibile controllare: file mancante, non FatturaPA, `.p7m` rotto, argomenti sbagliati (o, con `extract`, file esistente) |
+
+Su un `.p7m` l'avviso `sdi.00003.warn` (file oltre i 5 MB) misura il file firmato, che è quello
+che si invia al SdI, e non l'XML che contiene.
+
+Le opzioni:
+
+- `--json` stampa un array con un elemento per file: `{ file, valid, lenient?, problems }`, con i
+  problemi come li dà la funzione `validate`, oppure `{ file, error: { code, message } }` per un file
+  che non si legge. Il `code` è quello di `ParseError` (`xml.*`) o di `P7mError` (`p7m.*`), oppure
+  `file.read` se il file manca o non si apre. `lenient` c'è solo per un `.p7m`: `true` se la busta
+  era malformata e si è letta in modo tollerante.
+- `--today AAAA-MM-GG` è la data di riferimento del controllo sulle date nel futuro (00403), come
+  l'opzione `today` della funzione; di default è oggi.
+- `--sdi-name` controlla anche il nome del file come il SdI (00001), come l'opzione `fileName`. Si
+  controlla solo il nome finale, senza cartelle; con stdin non c'è un nome, e l'opzione si ignora.
+
+```sh
+npx fattura-elettronica-ts validate --json --today 2025-01-31 fattura.xml fattura.xml.p7m
+npx fattura-elettronica-ts validate --sdi-name IT01234567890_00001.xml
+```
+
+I colori ci sono solo se l'uscita è un terminale, e mai con la variabile d'ambiente `NO_COLOR`.
+
+### Leggere una fattura: `show`
+
+`show` stampa il contenuto di una fattura come JSON indentato: l'oggetto di `parse`, con i valori
+come stanno nel file. Non la valida. Esce con `0`, o `2` se il file non si legge; una busta `.p7m`
+letta in modo tollerante si segnala su stderr.
+
+```sh
+npx fattura-elettronica-ts show fattura.xml.p7m
+```
+
+### Estrarre XML e allegati: `extract`
+
+`extract` salva l'XML di un `.p7m` e gli allegati di tutti i body della fattura. Accetta più file,
+e ogni fattura va nella sua sottocartella di `--dir` (di default la cartella corrente, creata se
+manca): il nome del file senza `.p7m` e senza `.xml`, oppure `fattura` da stdin. Così gli allegati
+con lo stesso nome di fatture diverse, come `Fattura.pdf`, non si scontrano; se due file danno la
+stessa sottocartella (`a.xml` e `a.xml.p7m`) la seconda prende `-2` (`a-2`). L'XML del `.p7m` ha il
+nome del file senza `.p7m` (e `.xml` in fondo se manca; da stdin `fattura.xml`). Gli allegati
+compressi si salvano come sono, senza decomprimerli. Stampa i file scritti.
+
+```sh
+npx fattura-elettronica-ts extract fattura.xml.p7m IT01234567890_00001.xml --dir estratti
+```
+
+```text
+estratti/fattura/fattura.xml
+Nessun file da estrarre in IT01234567890_00001.xml: né busta .p7m né allegati.
+```
+
+I nomi degli allegati li sceglie chi emette la fattura: si tiene solo il nome finale, senza
+cartelle né caratteri non validi, quindi nessun file finisce fuori dalla sua sottocartella. Un nome
+oltre 200 byte si accorcia, tenendo l'estensione; un nome vuoto diventa `allegato-N`, un doppione
+`nome-2.pdf`, e così un allegato con il nome del file d'ingresso. Un file che esiste già non si
+sovrascrive: senza `--force`, di quella fattura non si scrive nulla. Il file d'ingresso non si
+sovrascrive mai, neanche con `--force`. Ogni fattura va per conto suo, come in `validate`: un file
+illeggibile o con file già esistenti si segnala, le altre si estraggono, e il codice di uscita è il
+peggiore. Se non c'è nulla da estrarre lo dice, ed è un'uscita `0`.
+
 ## Cosa fa
 
 - **Formati**: FPR12 (verso privati) e FPA12 (verso la PA), con un modello unico; le regole della
@@ -340,14 +540,21 @@ console.log(options);
   livello 2 fa i conti, non decide il fisco: aliquota, natura, tipo di ritenuta e cassa le scegli
   tu. Ogni campo calcolato si può scrivere a mano, e `createInvoice` lo lascia com'è. Sul bollo
   avvisa soltanto: `validate` segnala (`warn.bollo`) quando manca, non lo aggiunge.
-
-In programma: l'estrazione dell'XML dalle buste firmate `.p7m` e una riga di comando.
+- **`createAttachment`** e **`extractAttachment`**: dai byte di un file all'allegato in base64, e
+  ritorno. `validate` avvisa se il file supera i 5 MB che il SdI accetta.
+- **`extractP7m`**: dalla busta firmata `.p7m` all'XML, da passare a `parse`. Legge DER, BER,
+  base64 e PEM, le buste annidate e i file malformati noti; non verifica la firma.
+- **`sdiFileName`**: il nome del file da inviare al SdI, dall'identificativo e dal progressivo
+  che sceglie il gestionale; l'opzione `fileName` di `validate` e `build` controlla un nome.
+- **Da terminale**: `validate`, `show` ed `extract` su file `.xml` e `.p7m`, con i codici di uscita
+  e l'uscita in JSON per script e CI (vedi [Da terminale](#da-terminale)).
 
 ## Cosa non fa
 
 - Non invia le fatture al SdI e non riceve le notifiche: non è un canale di trasmissione.
 - Non firma i file e non verifica la validità legale della firma.
-- Non legge ancora i `.p7m`: per ora l'XML va estratto prima, con un altro strumento.
+- Dei `.p7m` estrae solo l'XML: non verifica la firma né la catena dei certificati, e non legge
+  il firmatario. Non legge i PDF firmati (PAdES).
 - Non decide le regole fiscali: sceglie tu aliquota, natura, ritenuta, cassa e bollo.
 - Non fa la conservazione sostitutiva, né il PDF di cortesia.
 - Non gestisce anagrafiche, numerazione o database: sono compiti del gestionale.
@@ -358,12 +565,12 @@ In programma: l'estrazione dell'XML dalle buste firmate `.p7m` e una riga di com
 
 ## Runtime
 
-| Runtime                     | Come è provato in CI                                                      |
-| --------------------------- | ------------------------------------------------------------------------- |
-| Node 22, 24 e 26            | tutti i test, a ogni commit                                               |
-| Bun e Deno                  | il pacchetto, installato come da npm, legge e valida un esempio ufficiale |
-| Browser (Chromium headless) | come Bun e Deno, con il pacchetto in un bundle e l'esempio scaricato      |
-| Edge (workerd)              | come Bun e Deno, con il pacchetto in un bundle e l'esempio incorporato    |
+| Runtime                     | Come è provato in CI                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Node 22, 24 e 26            | tutti i test, a ogni commit                                                                                   |
+| Bun e Deno                  | il pacchetto, installato come da npm, legge e valida un esempio ufficiale, e lo estrae dalla sua busta `.p7m` |
+| Browser (Chromium headless) | come Bun e Deno, con il pacchetto in un bundle e gli esempi scaricati                                         |
+| Edge (workerd)              | come Bun e Deno, con il pacchetto in un bundle e gli esempi incorporati                                       |
 
 Il codice della libreria non usa API di Node né del browser (lo verifica il compilatore), quindi
 funziona senza file system: nel browser e su workerd, il runtime di Cloudflare Workers, riceve i
