@@ -4,7 +4,8 @@ import type { Allegati } from './generated/model.js';
 
 /**
  * The bytes of an attachment: its `Attachment` decoded from base64. Spaces and line breaks in the
- * base64 are ignored, as some programs break it into lines.
+ * base64 are ignored, as some programs break it into lines. The attachment stays in the invoice:
+ * the function only returns its bytes.
  *
  * The bytes are not decompressed: with `AlgoritmoCompressione` (e.g. `ZIP`) they are the
  * compressed file, as it is in the invoice.
@@ -13,12 +14,12 @@ import type { Allegati } from './generated/model.js';
  * @example
  * const fattura = parse(readFileSync('fattura.xml'));
  * for (const allegato of fattura.FatturaElettronicaBody[0].Allegati ?? []) {
- *   const bytes = attachmentBytes(allegato);
+ *   const bytes = extractAttachment(allegato);
  *   // NomeAttachment is chosen by whoever issued the invoice: never a path to write to as it is.
  *   console.log(allegato.NomeAttachment, bytes.length, 'byte');
  * }
  */
-export function attachmentBytes(allegato: Allegati): Uint8Array {
+export function extractAttachment(allegato: Allegati): Uint8Array {
   const bytes = decodeBase64(allegato.Attachment.replace(/\s+/g, ''));
   if (bytes === undefined) {
     throw new AttachmentError(

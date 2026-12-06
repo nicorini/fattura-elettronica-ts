@@ -19,13 +19,23 @@ describe('help and version', () => {
     },
   );
 
-  test.each([['--version'], ['-v']])(
-    '%s prints the version of the package, exit 0',
-    async (flag) => {
-      const run = await runCli([flag]);
-      expect(run).toMatchObject({ code: 0, stdout: `${version}\n`, stderr: '' });
-    },
-  );
+  test('--version prints the version of the package, exit 0', async () => {
+    const run = await runCli(['--version']);
+    expect(run).toMatchObject({ code: 0, stdout: `${version}\n`, stderr: '' });
+  });
+
+  test('-v is not an alias of --version: a wrong argument, exit 2', async () => {
+    const run = await runCli(['-v']);
+    expect(run.code).toBe(2);
+    expect(run.stdout).toBe('');
+    expect(run.stderr).toContain('Uso: fattura-elettronica-ts <comando>');
+  });
+
+  test('the help lists --version without a short alias', async () => {
+    const run = await runCli(['--help']);
+    expect(run.stdout).toMatch(/^ {6}--version {2}mostra la versione$/m);
+    expect(run.stdout).not.toContain('-v,');
+  });
 
   test('--help after a command prints the help of the command', async () => {
     const run = await runCli(['validate', '--help']);

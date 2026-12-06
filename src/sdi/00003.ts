@@ -15,12 +15,24 @@ const MAX_BYTES = 5_000_000;
  */
 export function checkFileSize(input: string | Uint8Array): Problem[] {
   const size = typeof input === 'string' ? utf8Length(input) : input.length;
+  return sizeWarning(size, 'Il file');
+}
+
+/**
+ * The warning `sdi.00003.warn` if a signed `.p7m` of `size` bytes is over 5 MB: the SdI receives
+ * the envelope, so its size counts, not the one of the XML inside.
+ */
+export function checkSignedFileSize(size: number): Problem[] {
+  return sizeWarning(size, 'Il file firmato');
+}
+
+function sizeWarning(size: number, subject: string): Problem[] {
   if (size <= MAX_BYTES) return [];
   return [
     sdiWarning(
       '00003',
       '',
-      `Il file pesa ${size} byte e il SdI accetta file fino a 5 MB: potrebbe scartarlo (00003). Riduci o comprimi gli allegati, o spostali fuori dalla fattura.`,
+      `${subject} pesa ${size} byte e il SdI accetta file fino a 5 MB: potrebbe scartarlo (00003). Riduci o comprimi gli allegati, o spostali fuori dalla fattura.`,
       source(ALLEGATO_A, '14, 113'),
     ),
   ];

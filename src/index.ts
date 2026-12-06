@@ -1,4 +1,4 @@
-export { attachmentBytes, type CreateAttachmentInput, createAttachment } from './attachments.js';
+export { type CreateAttachmentInput, createAttachment, extractAttachment } from './attachments.js';
 export { type BuildOptions, build } from './build.js';
 export type { ProblemCode, SdiCode } from './codes.js';
 export { createInvoice } from './create/create-invoice.js';

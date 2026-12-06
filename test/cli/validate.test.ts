@@ -6,6 +6,7 @@ import { build, validate } from '../../src/index.js';
 import { runCli } from '../helpers/cli.js';
 import { officialBytes } from '../helpers/fixtures.js';
 import { fpr12 } from '../helpers/invoices.js';
+import { signed as envelopeOf } from '../helpers/p7m.js';
 
 const valid = build(fpr12());
 // The official example: its partite IVA and codice fiscale have a wrong check digit, which gives
@@ -300,5 +301,68 @@ describe('validate --sdi-name', () => {
     expect(run.stderr).toBe(
       '--sdi-name non vale con stdin (-): il nome del file non si controlla.\n',
     );
+  });
+});
+
+// What reaches the SdI is the file sent: for a .p7m, the signed envelope, not the XML inside it.
+// The limit is the one of the API, 5.000.000 bytes (sources in test/sdi-file-size.test.ts).
+describe('validate, sdi.00003.warn on the size of a .p7m', () => {
+  const LIMIT = 5_000_000;
+  const encoder = new TextEncoder();
+
+  /** A valid invoice of `size` bytes, padded by a comment after the root. */
+  function xmlOfSize(size: number): Uint8Array {
+    const room = size - encoder.encode(`${valid}<!---->`).length;
+    return encoder.encode(`${valid}<!--${'x'.repeat(room)}-->`);
+  }
+
+  const sizeWarnings = (problems: readonly { code: string }[]) =>
+    problems.filter((problem) => problem.code.startsWith('sdi.00003'));
+
+  async function validateJson(file: Uint8Array) {
+    const run = await runCli(['validate', '--json', 'fattura.xml.p7m'], {
+      files: { 'fattura.xml.p7m': file },
+    });
+    const [outcome] = JSON.parse(run.stdout) as [{ valid: boolean; problems: { code: string }[] }];
+    return { code: run.code, outcome };
+  }
+
+  // The warning of the API on an XML over the limit: the CLI gives the same, about the signed file.
+  const [apiWarning] = sizeWarnings(validate(xmlOfSize(LIMIT + 1)).problems);
+
+  test('a .p7m over the limit with its XML under it: the warning, about the signed file', async () => {
+    const p7m = envelopeOf(xmlOfSize(LIMIT));
+    expect(p7m.length).toBeGreaterThan(LIMIT);
+    const { code, outcome } = await validateJson(p7m);
+    expect(code).toBe(0);
+    expect(outcome.valid).toBe(true);
+    expect(sizeWarnings(outcome.problems)).toEqual([
+      { ...apiWarning, message: expect.stringContaining('file firmato') },
+    ]);
+    expect(sizeWarnings(outcome.problems)[0]).toMatchObject({
+      message: expect.stringContaining(`${p7m.length} byte`),
+    });
+  });
+
+  test('a .p7m and its XML both over the limit: the warning once, about the signed file', async () => {
+    const p7m = envelopeOf(xmlOfSize(LIMIT + 1));
+    const { outcome } = await validateJson(p7m);
+    expect(sizeWarnings(outcome.problems)).toEqual([
+      { ...apiWarning, message: expect.stringContaining(`file firmato pesa ${p7m.length} byte`) },
+    ]);
+  });
+
+  test('a .p7m of exactly 5.000.000 bytes passes', async () => {
+    const overhead = envelopeOf(xmlOfSize(LIMIT - 100)).length - (LIMIT - 100);
+    const p7m = envelopeOf(xmlOfSize(LIMIT - overhead));
+    expect(p7m.length).toBe(LIMIT);
+    const { outcome } = await validateJson(p7m);
+    expect(sizeWarnings(outcome.problems)).toEqual([]);
+  });
+
+  test('an XML over the limit keeps the warning of the API', async () => {
+    const xml = xmlOfSize(LIMIT + 1);
+    const { outcome } = await validateJson(xml);
+    expect(sizeWarnings(outcome.problems)).toEqual([apiWarning]);
   });
 });

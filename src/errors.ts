@@ -125,7 +125,7 @@ export class CreateInvoiceError extends Error {
 export type AttachmentErrorCode = 'attachment.base64';
 
 /**
- * Thrown by `attachmentBytes` when it can't decode the attachment.
+ * Thrown by `extractAttachment` when it can't decode the attachment.
  *
  * - `attachment.base64`: `Attachment` is not valid base64 (RFC 4648): a character out of the
  *   alphabet, or a length that no bytes have.

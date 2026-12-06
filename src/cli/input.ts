@@ -17,6 +17,8 @@ export interface InputFile {
   readonly p7m: boolean;
   /** For a `.p7m`: whether the envelope was malformed and read by the tolerant pass. */
   readonly lenient: boolean;
+  /** The size in bytes of the file read: for a `.p7m`, the envelope. */
+  readonly size: number;
 }
 
 /**
@@ -45,10 +47,13 @@ export async function readInput(source: string, io: Io): Promise<InputResult> {
     return { ok: false, source, error: { code: 'file.read', message: readFailure(error) } };
   }
   if (looksLikeXml(bytes))
-    return { ok: true, file: { source, xml: bytes, p7m: false, lenient: false } };
+    return {
+      ok: true,
+      file: { source, xml: bytes, p7m: false, lenient: false, size: bytes.length },
+    };
   try {
     const { xml, lenient } = extractP7m(bytes);
-    return { ok: true, file: { source, xml, p7m: true, lenient } };
+    return { ok: true, file: { source, xml, p7m: true, lenient, size: bytes.length } };
   } catch (error) {
     if (!(error instanceof P7mError)) throw error;
     return { ok: false, source, error: { code: error.code, message: error.message } };
