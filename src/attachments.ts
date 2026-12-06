@@ -13,7 +13,9 @@ import type { Allegati } from './generated/model.js';
  * @example
  * const fattura = parse(readFileSync('fattura.xml'));
  * for (const allegato of fattura.FatturaElettronicaBody[0].Allegati ?? []) {
- *   writeFileSync(allegato.NomeAttachment, attachmentBytes(allegato));
+ *   const bytes = attachmentBytes(allegato);
+ *   // NomeAttachment is chosen by whoever issued the invoice: never a path to write to as it is.
+ *   console.log(allegato.NomeAttachment, bytes.length, 'byte');
  * }
  */
 export function attachmentBytes(allegato: Allegati): Uint8Array {
