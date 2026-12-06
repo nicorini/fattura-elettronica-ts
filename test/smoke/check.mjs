@@ -79,7 +79,8 @@ export function smoke(xml, p7m) {
 
   // The envelope holds exactly the bytes of the example.
   const extracted = extractP7m(p7m);
-  const same = extracted.xml.length === xml.length && extracted.xml.every((b, i) => b === xml[i]);
+  const same =
+    extracted.xml.length === xml.length && extracted.xml.every((byte, i) => byte === xml[i]);
   if (!same || extracted.lenient) {
     throw new Error(`extractP7m gave ${extracted.xml.length} bytes, lenient: ${extracted.lenient}`);
   }

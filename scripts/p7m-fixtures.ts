@@ -60,6 +60,7 @@ function sign(
 }
 
 // --- A minimal DER reader and BER writer, to re-encode a DER envelope with indefinite lengths.
+// Ours, not the reader of src/p7m: the fixtures test that reader, so they must not depend on it.
 
 interface Node {
   /** Identifier octets (one byte: every tag here is below 31). */
@@ -153,16 +154,16 @@ try {
 
   const der = sign('der.p7m', ['-nodetach']);
   const files: Record<string, Buffer> = {
-    // DER, definite lengths: `openssl cms -sign -binary -nodetach -outform DER`.
+    // DER, definite lengths.
     'der.p7m': der,
     // BER, indefinite lengths, content in pieces of 1 000 bytes (as FatturaElettronica.NET has).
     'ber-1000.p7m': toBer(der, 1000),
     // BER, pieces of 8 192 bytes (as Odoo has): FPR01 is smaller, so the content is one piece
     // inside a constructed OCTET STRING.
     'ber-8192.p7m': toBer(der, 8192),
-    // CAdES-BES, the signed attribute signingCertificateV2: `-cades`.
+    // CAdES-BES, with the signed attribute signingCertificateV2.
     'cades.p7m': sign('cades.p7m', ['-nodetach', '-cades']),
-    // Two signers side by side in the same SignedData: two `-signer` and `-inkey`.
+    // Two signers side by side in the same SignedData.
     'parallel.p7m': sign('parallel.p7m', ['-nodetach'], ['a', 'b']),
   };
   for (const file of Object.values(files)) verify(file);
@@ -183,8 +184,7 @@ try {
   files['base64-crlf.p7m'] = Buffer.from(base64Lines(der, 76, '\r\n'));
   // Base64 of the base64 file on one line: the envelope encoded twice.
   files['base64-twice.p7m'] = Buffer.from(files['base64-line.p7m'].toString('base64'));
-  // PEM, `-----BEGIN CMS-----` … `-----END CMS-----`: the DER file through
-  // `openssl cms -cmsout -inform DER -outform PEM`.
+  // PEM, `-----BEGIN CMS-----` … `-----END CMS-----`.
   run('cms', '-cmsout', '-inform', 'DER', '-in', 'der.p7m', '-outform', 'PEM', '-out', 'der.pem');
   const pem = readFileSync(join(work, 'der.pem'));
   files['pem.p7m'] = pem;
@@ -195,9 +195,9 @@ try {
     Buffer.from('\r\nCordiali saluti\r\n'),
   ]);
 
-  // Nested envelopes: a second signer signs the whole .p7m (DER inside DER), with
-  // `openssl cms -sign -binary -nodetach -in der.p7m`; a third signs that one again, and the
-  // outermost envelope is re-encoded as BER: from the outside, BER, then DER, then DER.
+  // Nested envelopes: a second signer signs the whole .p7m (DER inside DER), a third signs that
+  // one again, and the outermost envelope is re-encoded as BER: from the outside, BER, then DER,
+  // then DER.
   const nested2 = sign('nested-2.p7m', ['-nodetach'], ['b'], 'der.p7m');
   verify(nested2, der);
   const nested3Der = sign('nested-3-der.p7m', ['-nodetach'], ['a'], 'nested-2.p7m');
@@ -206,7 +206,7 @@ try {
   files['nested-3.p7m'] = toBer(nested3Der, 1000);
   verify(files['nested-3.p7m'], nested2);
 
-  // A detached signature: the SignedData has no content (no `-nodetach`).
+  // A detached signature: the SignedData has no content.
   files['detached.p7m'] = sign('detached.p7m', []);
 
   for (const [name, bytes] of Object.entries(files)) writeFileSync(join(outDir, name), bytes);
