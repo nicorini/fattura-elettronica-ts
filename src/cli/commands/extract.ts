@@ -56,17 +56,18 @@ async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
   if (source === undefined) throw new UsageError('Indica il file da estrarre, o - per stdin.');
   if (others.length > 0) throw new UsageError('extract estrae un file alla volta.');
   const dir = typeof args.values.dir === 'string' ? args.values.dir : '';
+  const force = args.values.force === true;
   try {
     const folder = resolve(io.cwd, dir);
-    const files = await extracted(source, folder, io);
+    const files = await filesToExtract(source, folder, io);
     if (files.length === 0) {
       io.stdout.write(`Nessun file da estrarre in ${source}: né busta .p7m né allegati.\n`);
       return Exit.ok;
     }
-    await checkTargets(folder, files, args.values.force === true);
+    await checkTargets(folder, files, force);
     await createFolder(folder, dir);
     for (const file of files) {
-      await write(folder, file, args.values.force === true);
+      await write(folder, file, force);
       io.stdout.write(`${join(dir, file.name)}\n`);
     }
     return Exit.ok;
@@ -81,7 +82,7 @@ async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
  * The files the input holds: the XML of a `.p7m`, then the attachments of every body. Their names
  * never take the one of the input when it is in `folder`, so that not even `--force` overwrites it.
  */
-async function extracted(source: string, folder: string, io: Io): Promise<Extracted[]> {
+async function filesToExtract(source: string, folder: string, io: Io): Promise<Extracted[]> {
   const input = await readInput(source, io);
   if (!input.ok) {
     throw new ExtractFailure(failureText(input.error));
@@ -92,7 +93,7 @@ async function extracted(source: string, folder: string, io: Io): Promise<Extrac
   const fattura = invoice(input.file);
   const taken = new Set<string>();
   const path = resolve(io.cwd, source);
-  if (source !== STDIN && dirname(path) === folder) taken.add(sameFile(basename(path)));
+  if (source !== STDIN && dirname(path) === folder) taken.add(fileKey(basename(path)));
   const files: Extracted[] = [];
   if (input.file.p7m) {
     files.push({ name: unique(xmlName(source), taken), bytes: input.file.xml });
@@ -206,12 +207,13 @@ function unique(name: string, taken: Set<string>): string {
   const dot = name.lastIndexOf('.');
   const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
   let candidate = name;
-  for (let n = 2; taken.has(sameFile(candidate)); n++) candidate = `${stem}-${n}${extension}`;
-  taken.add(sameFile(candidate));
+  for (let n = 2; taken.has(fileKey(candidate)); n++) candidate = `${stem}-${n}${extension}`;
+  taken.add(fileKey(candidate));
   return candidate;
 }
 
-const sameFile = (name: string) => name.normalize('NFC').toLowerCase();
+/** The key under which macOS and Windows see two names as the same file. */
+const fileKey = (name: string) => name.normalize('NFC').toLowerCase();
 
 /**
  * A name that can only be a file inside the folder, from one that comes from whoever issued the
