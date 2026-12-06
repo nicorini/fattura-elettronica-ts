@@ -97,7 +97,7 @@ describe('00400 and 00401 Natura of a line', () => {
 });
 
 // 00413 and 00414: the same as 00400 and 00401 for DatiCassaPrevidenziale (Elenco controlli SdI
-// 2.0, p. 18). The Allegato A 1.10 has no TD16 exception for them (pp. 46, 118).
+// 2.1, p. 18). The Allegato A 1.10 has no TD16 exception for them (pp. 46, 118).
 describe('00413 and 00414 Natura of the cassa', () => {
   const withCassa = (block: DatiCassaPrevidenziale, tipo: 'TD01' | 'TD16' = 'TD01') => {
     const fattura = fpr12();
@@ -338,7 +338,7 @@ describe('00445 generic Natura', () => {
 });
 
 // 00420: a DatiRiepilogo with EsigibilitaIVA "S" and Natura N6 or N6.1-N6.9 (Elenco controlli SdI
-// 2.0, p. 23): split payment and reverse charge don't go together.
+// 2.1, p. 23): split payment and reverse charge don't go together.
 describe('00420 reverse charge with split payment', () => {
   test('N6.3 with EsigibilitaIVA I is right, with S is 00420', () => {
     const fattura = withLine('0.00', 'N6.3');

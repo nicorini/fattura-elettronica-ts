@@ -301,7 +301,7 @@ describe('00409: the same number twice in a batch', () => {
 
 describe('00417: the customer needs a P.IVA or a codice fiscale', () => {
   // "IF ( non esiste IdFiscaleIVA && non esiste CodiceFiscale ) ERRORE (00417)" (Elenco controlli
-  // SdI 2.0, p. 20; also Allegato A 1.10, pp. 40, 118). The case of php-fatturapa#106: valid for
+  // SdI 2.1, p. 20; also Allegato A 1.10, pp. 40, 118). The case of php-fatturapa#106: valid for
   // the XSD, refused by the SdI.
   test('a customer with neither is an error', () => {
     const fattura = fpr12();
@@ -320,7 +320,7 @@ describe('00417: the customer needs a P.IVA or a codice fiscale', () => {
 
 describe('00418: Data not before the date of the linked invoice', () => {
   // "IF ( TipoDoc == "TD04" ) IF ( DataNC < DataFattColl ) ERRORE (00418)" (Elenco controlli
-  // SdI 2.0, p. 21). For every type the date of the linked invoice "Non può essere mai successiva
+  // SdI 2.1, p. 21). For every type the date of the linked invoice "Non può essere mai successiva
   // alla data del documento in oggetto; in caso contrario il file viene scartato con codice errore
   // 00418" (Allegato A 1.10, p. 49). Common part (TD04) an error, the rest a warning.
   const COLLEGATA = 'FatturaElettronicaBody[0].DatiGenerali.DatiFattureCollegate[0].Data';
@@ -427,7 +427,7 @@ describe('00471: supplier and customer must differ for some types', () => {
 
 describe('00472: supplier and customer must be the same for TD21 and TD27', () => {
   // "IF ( TipoDocumento == TD21 ) IF ( IDCedente != IDCessionarioIVA ) ERRORE (00472)" (Elenco
-  // controlli SdI 2.0, p. 41). The Allegato A 1.10, p. 122: "i tipi documento TD21 e TD27 non
+  // controlli SdI 2.1, p. 41). The Allegato A 1.10, p. 122: "i tipi documento TD21 e TD27 non
   // ammettono l'indicazione in fattura di un cedente diverso dal cessionario": a warning for TD27.
   test('TD21 with two different P.IVA is an error', () => {
     expect(problemsOf(selfInvoice('TD21', 'IT'))).toEqual([error('00472', TIPO)]);
@@ -500,7 +500,7 @@ describe('00473: the country of the supplier must fit the type', () => {
 
   test('TD29 from OO is an error: TD29 wants IT', () => {
     // "IF ( TipoDocumento == TD29 ) IF ( IDPaeseCedente != IT ) ERRORE (00473)" (Elenco controlli
-    // SdI 2.0, p. 42).
+    // SdI 2.1, p. 42).
     expect(problemsOf(selfInvoice('TD29', 'OO'))).toEqual([error('00473', TIPO)]);
   });
 
@@ -617,7 +617,8 @@ describe('00476: supplier and customer can not both be foreign', () => {
 // P.IVA and codice fiscale. The SdI checks "la validità dei codici fiscali e delle partite IVA,
 // relative ai soggetti trasmittente, cedente/prestatore, rappresentante fiscale,
 // cessionario/committente, attraverso una verifica di presenza nell'anagrafe tributaria" (Elenco
-// controlli SdI 2.0, p. 7; also Specifiche SdI 1.8.5, p. 32, and Allegato A 1.10, pp. 34-41).
+// controlli SdI 2.1, p. 7, and 00301-00302 on p. 8; also Specifiche SdI 1.8.5, p. 32, and
+// Allegato A 1.10, pp. 34-41).
 // Offline the library checks the part that rules out existence: the form
 // and the check character of DM Finanze 23/12/1976, art. 6 (omocodia), art. 7 (check letter of
 // the 16 characters), artt. 8-9 (11 digits and their check digit), as republished in GU n. 72
@@ -701,7 +702,7 @@ const partiteIva: {
   },
   {
     // "Codice 00303 1.3.1.1.2 <IdCodice> o 1.4.4.1.2 <IdCodice> non valido" (Elenco controlli
-    // SdI 2.0, p. 8; also Allegato A 1.10, p. 39).
+    // SdI 2.1, p. 8; also Allegato A 1.10, p. 39).
     party: 'the tax representative of the supplier',
     code: '00303',
     path: 'FatturaElettronicaHeader.RappresentanteFiscale.DatiAnagrafici.IdFiscaleIVA.IdCodice',
@@ -716,7 +717,7 @@ const partiteIva: {
   },
   {
     // "Codice 00303 1.3.1.1.2 <IdCodice> o 1.4.4.1.2 <IdCodice> non valido" (Elenco controlli
-    // SdI 2.0, p. 8; also Allegato A 1.10, p. 124).
+    // SdI 2.1, p. 8; also Allegato A 1.10, p. 124).
     party: 'the tax representative of the customer',
     code: '00303',
     path: 'FatturaElettronicaHeader.CessionarioCommittente.RappresentanteFiscale.IdFiscaleIVA.IdCodice',
