@@ -127,8 +127,9 @@ Un aggiornamento delle specifiche esce sempre come versione `minor`.
 
 - **Universale.** La libreria gira su Node ≥ 22, Bun, Deno, browser ed edge. Per questo il codice
   in `src/` non usa API di Node né del browser (il `tsconfig.json` non le dichiara, e `tsc` le
-  rifiuta) e non ha dipendenze native. Gli script in `scripts/` girano solo su Node e possono
-  usarlo.
+  rifiuta) e non ha dipendenze native. Fa eccezione `src/cli/`, il comando da terminale: gira
+  solo su Node e ne usa le API (ha il suo `tsconfig.json`). Gli script in `scripts/` girano solo
+  su Node e possono usarlo.
 - **Poche dipendenze.** Ogni dipendenza di runtime arriva a chi installa la libreria: se ne
   aggiunge una solo quando scriverla da sé costerebbe molto di più.
 - **pnpm e le sue difese.** pnpm non installa versioni pubblicate da meno di un giorno e rifiuta
