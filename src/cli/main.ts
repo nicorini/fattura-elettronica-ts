@@ -22,7 +22,7 @@ ${commands.map((command) => `  ${command.name.padEnd(10)} ${command.summary}`).j
 
 Opzioni:
   -h, --help     mostra questo aiuto
-  -v, --version  mostra la versione
+      --version  mostra la versione
 
 \`${PROGRAM} <comando> --help\` mostra l'aiuto di un comando.
 `;
@@ -70,7 +70,7 @@ function programOptions(args: readonly string[], io: Io): ExitCode {
   try {
     const { values } = parseCommandArgs(args, {
       ...helpOption,
-      version: { type: 'boolean', short: 'v' },
+      version: { type: 'boolean' },
     });
     if (values.help === true) {
       io.stdout.write(programHelp);
