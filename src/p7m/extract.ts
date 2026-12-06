@@ -1,5 +1,6 @@
 import { type BerElement, BerError, readElement } from './ber.js';
 import { P7mError } from './error.js';
+import { envelopeBytes } from './text.js';
 
 /** What {@link extractP7m} returns. */
 export interface P7mResult {
@@ -19,37 +20,56 @@ const EXPLICIT_0 = 0xa0;
 // id-signedData, 1.2.840.113549.1.7.2, as DER contents.
 const SIGNED_DATA = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02];
 
+// Envelopes inside envelopes, one per signature added on top: real files have two or three.
+const MAX_ENVELOPES = 5;
+
 /**
- * Extracts the XML of an invoice from its signed envelope (`.p7m`, CAdES or PKCS#7): the bytes of
- * the file as they are, in DER or in BER. It doesn't verify the signature nor read the signer.
+ * Extracts the XML of an invoice from its signed envelope (`.p7m`, CAdES or PKCS#7). It doesn't
+ * verify the signature nor read the signer.
  *
- * Bytes after the envelope (a newline added by a mail client) are ignored.
+ * The file goes in as it arrives: bytes in DER or in BER, or text in base64 (on one line or in
+ * lines, encoded up to 3 times) or PEM, as a string or as bytes. Nested envelopes, one signature
+ * on top of another, are opened up to 5. Bytes after the envelope (a newline added by a mail
+ * client) are ignored.
  *
- * @throws {P7mError} `p7m.malformed` if the input is not a signed envelope or its structure is
- * broken; `p7m.detached` if it is a detached signature, without the XML.
+ * @throws {P7mError} `p7m.malformed` if the input is not a signed envelope, its structure is
+ * broken, its base64 or PEM is not valid, or it goes past the limits above; `p7m.detached` if it
+ * is a detached signature, without the XML.
  * @example
  * const { xml } = extractP7m(readFileSync('IT01234567890_00001.xml.p7m'));
  * const fattura = parse(xml);
  */
 export function extractP7m(input: Uint8Array | string): P7mResult {
-  if (typeof input === 'string' || input.length === 0 || input[0] !== SEQUENCE) {
-    throw notAnEnvelope(input);
+  let content = envelopeBytes(input);
+  let lenient = false;
+  for (let envelopes = 1; ; envelopes++) {
+    const envelope = readEnvelope(content);
+    lenient ||= envelope.lenient;
+    content = signedContent(envelope.contentInfo);
+    if (!startsWithSignedData(content)) {
+      return { xml: lenient ? untilRootEnd(content) : content, lenient };
+    }
+    if (envelopes === MAX_ENVELOPES) {
+      throw malformed(`La busta .p7m contiene più di ${MAX_ENVELOPES} buste annidate.`);
+    }
   }
+}
+
+/** The ContentInfo of an envelope: by the strict pass, or by the tolerant one if that fails. */
+function readEnvelope(bytes: Uint8Array): { contentInfo: BerElement; lenient: boolean } {
   try {
-    return { xml: signedContent(readElement(input)), lenient: false };
+    return { contentInfo: readElement(bytes), lenient: false };
   } catch (error) {
     if (!(error instanceof BerError)) throw error;
   }
-  let contentInfo: BerElement;
   try {
-    contentInfo = readElement(input, true);
+    return { contentInfo: readElement(bytes, true), lenient: true };
   } catch (error) {
     if (!(error instanceof BerError)) throw error;
     throw new P7mError('p7m.malformed', 'La struttura della busta .p7m è rovinata.', {
       cause: error,
     });
   }
-  return { xml: untilRootEnd(signedContent(contentInfo)), lenient: true };
 }
 
 const FATTURA_ELETTRONICA = [...'FatturaElettronica'].map((char) => char.charCodeAt(0));
@@ -74,7 +94,7 @@ function untilRootEnd(xml: Uint8Array): Uint8Array {
     end++;
     if (xml[end] === 0x0d) end++;
     if (xml[end] === 0x0a) end++;
-    return xml.subarray(0, end);
+    return xml.slice(0, end);
   }
   return xml;
 }
@@ -85,6 +105,23 @@ function isNameByte(byte: number): boolean {
 
 function isSpace(byte: number | undefined): boolean {
   return byte === 0x20 || byte === 0x09 || byte === 0x0d || byte === 0x0a;
+}
+
+/**
+ * Whether `bytes` start with the header of a ContentInfo of a SignedData, without reading the
+ * rest: the content of a signature added on top of another is itself an envelope.
+ */
+function startsWithSignedData(bytes: Uint8Array): boolean {
+  if (bytes[0] !== SEQUENCE || bytes.length < 2) return false;
+  const length = bytes[1] as number;
+  // Short definite length (one byte), indefinite (0x80), or long (0x8n and n bytes).
+  let at = 2;
+  if (length > 0x80) at += length & 0x7f;
+  return (
+    bytes[at] === OBJECT_IDENTIFIER &&
+    bytes[at + 1] === SIGNED_DATA.length &&
+    sameBytes(bytes.subarray(at + 2, at + 2 + SIGNED_DATA.length), SIGNED_DATA)
+  );
 }
 
 /**
@@ -154,17 +191,4 @@ function sameBytes(bytes: Uint8Array, expected: readonly number[]): boolean {
 
 function malformed(message: string): P7mError {
   return new P7mError('p7m.malformed', message);
-}
-
-/** The error for an input that doesn't even start like an envelope. */
-function notAnEnvelope(input: Uint8Array | string): P7mError {
-  if (input.length === 0) return malformed('Il file è vuoto.');
-  const head =
-    typeof input === 'string'
-      ? input.slice(0, 100)
-      : String.fromCharCode(...input.subarray(0, 100));
-  if (/^(?:﻿|\xEF\xBB\xBF)?\s*</.test(head)) {
-    return malformed('Il file è un XML, non una busta .p7m: passalo direttamente a parse.');
-  }
-  return malformed('Il file non è una busta firmata .p7m (CMS SignedData).');
 }

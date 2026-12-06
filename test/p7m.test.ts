@@ -22,12 +22,88 @@ describe('extractP7m returns the signed XML, byte for byte', () => {
     'trailing-lf.p7m',
     'trailing-crlf.p7m',
     'trailing-garbage.p7m',
+    'base64-line.p7m',
+    'base64-lf.p7m',
+    'base64-crlf.p7m',
+    'base64-twice.p7m',
+    'pem.p7m',
+    'pem-text.p7m',
+    'nested-2.p7m',
+    'nested-3.p7m',
   ])('%s', (name) => {
     const result = extractP7m(fixture(name));
     expect(result).toEqual({ xml: new Uint8Array(xml), lenient: false });
     expect(parse(result.xml).FatturaElettronicaHeader.DatiTrasmissione.ProgressivoInvio).toBe(
       '00001',
     );
+  });
+});
+
+test.each([
+  'base64-line.p7m',
+  'base64-lf.p7m',
+  'base64-crlf.p7m',
+  'base64-twice.p7m',
+  'pem.p7m',
+  'pem-text.p7m',
+])('extractP7m reads %s as a string as it reads its bytes', (name) => {
+  const bytes = fixture(name);
+  expect(extractP7m(new TextDecoder().decode(bytes))).toEqual(extractP7m(bytes));
+});
+
+/** A DER element with tag `tag` around `contents`. */
+function der(tag: number, ...contents: Uint8Array[]): Uint8Array {
+  const value = Buffer.concat(contents);
+  const length: number[] = [];
+  for (let n = value.length; n > 0; n >>= 8) length.unshift(n & 0xff);
+  const header = value.length > 0x7f ? [tag, 0x80 | length.length, ...length] : [tag, value.length];
+  return Buffer.concat([new Uint8Array(header), value]);
+}
+
+const oid = (last: number): Uint8Array =>
+  new Uint8Array([0x06, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, last]);
+
+/**
+ * `content` in one more envelope: a SignedData without signers, which extractP7m doesn't read.
+ *   ContentInfo { signedData, [0] SignedData { version 1, digestAlgorithms {},
+ *                 encapContentInfo { data, [0] OCTET STRING content } } }
+ */
+function wrap(content: Uint8Array): Uint8Array {
+  const encapContentInfo = der(0x30, oid(1), der(0xa0, der(0x04, content)));
+  const signedData = der(0x30, new Uint8Array([0x02, 1, 1]), der(0x31), encapContentInfo);
+  return der(0x30, oid(2), der(0xa0, signedData));
+}
+
+const base64 = (bytes: Uint8Array): Uint8Array =>
+  Buffer.from(Buffer.from(bytes).toString('base64'));
+
+describe('extractP7m stops at its limits', () => {
+  const malformed = { name: 'P7mError', code: 'p7m.malformed' };
+
+  test('opens 5 nested envelopes, refuses 6', () => {
+    const five = wrap(wrap(fixture('nested-3.p7m')));
+    expect(extractP7m(five).xml).toEqual(new Uint8Array(xml));
+    expect(() => extractP7m(wrap(five))).toThrow(
+      expect.objectContaining({ ...malformed, message: expect.stringMatching(/annidate/) }),
+    );
+  });
+
+  test('decodes base64 3 times, refuses 4', () => {
+    const three = base64(fixture('base64-twice.p7m'));
+    expect(extractP7m(three).xml).toEqual(new Uint8Array(xml));
+    expect(() => extractP7m(base64(three))).toThrow(
+      expect.objectContaining({ ...malformed, message: expect.stringMatching(/base64/) }),
+    );
+  });
+
+  test.each([
+    ['a character outside base64', 'MIIB$AYJ'],
+    ['a length no base64 has', 'MIIBA'],
+    ['base64 of something other than an envelope', Buffer.from('\xff\xfe').toString('base64')],
+    ['a PEM without its end', '-----BEGIN CMS-----\nMIIBAYJ\n'],
+    ['a PEM with a different end', '-----BEGIN CMS-----\nMIIB\n-----END PKCS7-----\n'],
+  ])('refuses %s', (_, text) => {
+    expect(() => extractP7m(text)).toThrow(expect.objectContaining(malformed));
   });
 });
 
@@ -144,6 +220,20 @@ describe('extractP7m reads a malformed but readable envelope, with lenient: true
       xml: content,
       lenient: true,
     });
+  });
+
+  test('lenient if any envelope needed it: an Enel envelope inside a valid one', () => {
+    expect(extractP7m(wrap(enel(fixture('ber-1000.p7m'))))).toEqual({
+      xml: new Uint8Array(xml),
+      lenient: true,
+    });
+  });
+
+  test('lenient if any envelope needed it: a valid envelope inside a damaged one', () => {
+    // nested-3 is BER outside: its last end-of-contents closes the outer envelope.
+    const damaged = fixture('nested-3.p7m');
+    damaged[damaged.length - 1] = 0x01;
+    expect(extractP7m(damaged)).toEqual({ xml: new Uint8Array(xml), lenient: true });
   });
 
   test('a file cut short in the XML gives the XML read so far: parse will refuse it', () => {

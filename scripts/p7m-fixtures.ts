@@ -44,10 +44,18 @@ function signer(name: string, surname: string, givenName: string, cf: string): v
   );
 }
 
-/** `openssl cms -sign` on the XML, DER output; `extra` adds options. Returns the file. */
-function sign(out: string, extra: readonly string[], signers: readonly string[] = ['a']): Buffer {
+/**
+ * `openssl cms -sign` on the XML (or on `input`, a file in the work folder), DER output; `extra`
+ * adds options. Returns the file.
+ */
+function sign(
+  out: string,
+  extra: readonly string[],
+  signers: readonly string[] = ['a'],
+  input: string = xmlPath,
+): Buffer {
   const keys = signers.flatMap((s) => ['-signer', `${s}.pem`, '-inkey', `${s}.key`]);
-  run('cms', '-sign', '-binary', '-in', xmlPath, ...keys, '-outform', 'DER', ...extra, '-out', out);
+  run('cms', '-sign', '-binary', '-in', input, ...keys, '-outform', 'DER', ...extra, '-out', out);
   return readFileSync(join(work, out));
 }
 
@@ -124,11 +132,19 @@ function toBer(der: Uint8Array, chunk: number): Buffer {
 
 // --- The fixtures.
 
-/** Checks with OpenSSL that the envelope opens and holds the XML, byte for byte. */
-function verify(file: Buffer): void {
+/** Checks with OpenSSL that the envelope opens and holds `expected` (the XML), byte for byte. */
+function verify(file: Buffer, expected: Buffer = readFileSync(xmlPath)): void {
   writeFileSync(join(work, 'check.p7m'), file);
   run('cms', '-verify', '-noverify', '-binary', '-inform', 'DER', '-in', 'check.p7m', '-out', 'x');
-  if (!readFileSync(join(work, 'x')).equals(readFileSync(xmlPath))) throw new Error('XML differs');
+  if (!readFileSync(join(work, 'x')).equals(expected)) throw new Error('content differs');
+}
+
+/** Base64 in lines of `width` characters, each ending with `newline`. */
+function base64Lines(bytes: Buffer, width: number, newline: string): string {
+  const text = bytes.toString('base64');
+  let lines = '';
+  for (let at = 0; at < text.length; at += width) lines += text.slice(at, at + width) + newline;
+  return lines;
 }
 
 try {
@@ -158,6 +174,38 @@ try {
     der,
     Buffer.from('garbage\x00\xff\x30\x80', 'latin1'),
   ]);
+  // Text: the envelope in base64, as APIs, emails and the cassetto fiscale deliver it.
+  // On one line, as `openssl base64 -A`.
+  files['base64-line.p7m'] = Buffer.from(der.toString('base64'));
+  // Lines of 64 characters with LF, as `openssl base64`.
+  files['base64-lf.p7m'] = Buffer.from(base64Lines(der, 64, '\n'));
+  // Lines of 76 characters with CRLF, as .NET `Convert.ToBase64String` with `InsertLineBreaks`.
+  files['base64-crlf.p7m'] = Buffer.from(base64Lines(der, 76, '\r\n'));
+  // Base64 of the base64 file on one line: the envelope encoded twice.
+  files['base64-twice.p7m'] = Buffer.from(files['base64-line.p7m'].toString('base64'));
+  // PEM, `-----BEGIN CMS-----` … `-----END CMS-----`: the DER file through
+  // `openssl cms -cmsout -inform DER -outform PEM`.
+  run('cms', '-cmsout', '-inform', 'DER', '-in', 'der.p7m', '-outform', 'PEM', '-out', 'der.pem');
+  const pem = readFileSync(join(work, 'der.pem'));
+  files['pem.p7m'] = pem;
+  // The same PEM with text before and after, as in an email body.
+  files['pem-text.p7m'] = Buffer.concat([
+    Buffer.from('Fattura firmata in allegato.\r\n\r\n'),
+    pem,
+    Buffer.from('\r\nCordiali saluti\r\n'),
+  ]);
+
+  // Nested envelopes: a second signer signs the whole .p7m (DER inside DER), with
+  // `openssl cms -sign -binary -nodetach -in der.p7m`; a third signs that one again, and the
+  // outermost envelope is re-encoded as BER: from the outside, BER, then DER, then DER.
+  const nested2 = sign('nested-2.p7m', ['-nodetach'], ['b'], 'der.p7m');
+  verify(nested2, der);
+  const nested3Der = sign('nested-3-der.p7m', ['-nodetach'], ['a'], 'nested-2.p7m');
+  verify(nested3Der, nested2);
+  files['nested-2.p7m'] = nested2;
+  files['nested-3.p7m'] = toBer(nested3Der, 1000);
+  verify(files['nested-3.p7m'], nested2);
+
   // A detached signature: the SignedData has no content (no `-nodetach`).
   files['detached.p7m'] = sign('detached.p7m', []);
 
