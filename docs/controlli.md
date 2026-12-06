@@ -153,7 +153,7 @@ FPR12 (verso privati) e FPA12 (verso la PA); il formato si legge da `FormatoTras
 
 | Codice           | Controllo                                                                                                                                                                                                                                            | Formati  | Fonte                   |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------- | ----------------------- |
-| `sdi.00003.warn` | l'XML supera 5 MB, il limite del SdI per un file fattura: più di 5.000.000 byte (i byte ricevuti, o il testo in UTF-8). Le fonti non dicono se 5 MB sono 5.000.000 o 5.242.880 byte: l'avviso usa la soglia più bassa. Solo su XML, mai sull'oggetto | entrambi | Allegato A, pp. 14, 113 |
+| `sdi.00003.warn` | l'XML supera 5 MB, il limite del SdI per un file fattura: più di 5.000.000 byte (i byte ricevuti, o il testo in UTF-8). Le fonti non dicono se 5 MB sono 5.000.000 o 5.242.880 byte: l'avviso usa la soglia più bassa. Solo su XML, mai sull'oggetto | entrambi | Allegato A, pp. 17, 116 |
 
 Un file firmato (`.p7m`) pesa qualche KB più dell'XML che contiene, e `validate` vede solo l'XML:
 un file firmato appena sotto la soglia può superarla.

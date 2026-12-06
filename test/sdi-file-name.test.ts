@@ -1,17 +1,17 @@
 // The name of the file sent to the SdI: sdiFileName makes it, the option fileName of validate checks
 // it (00001).
 //
-// Source of the rule: Specifiche tecniche del SdI 1.8.4, §2.2, pp. 9–10 (same text in 1.8.5), and
-// Allegato A 1.9.1, §1.2.2, pp. 12–13 (1.10: pp. 15–16): «il codice paese va espresso secondo lo
+// Source of the rule: Specifiche tecniche del SdI 1.8.5, §2.2, pp. 9–10 (same text in 1.8.4), and
+// Allegato A 1.10, §1.2.2, pp. 15–16 (1.9.1: pp. 12–13): «il codice paese va espresso secondo lo
 // standard ISO 3166-1 alpha-2 code; [...] la lunghezza di questo identificativo è di: 11 caratteri
 // (minimo) e 16 caratteri (massimo) nel caso di codice paese IT; 2 caratteri (minimo) e 28
 // caratteri (massimo) altrimenti; il progressivo univoco del file è rappresentato da una stringa
 // alfanumerica di lunghezza massima di 5 caratteri e con valori ammessi [a-z], [A-Z], [0-9]. [...]
 // l'estensione del file assume il valore ".xml" [...] oppure ".xml.p7m" [...] Il separatore [...] è
 // il carattere underscore ("_")»; a compressed file has the same name with «.zip». The code 00001:
-// Elenco controlli 2.0, p. 3.
-// https://www.fatturapa.gov.it/export/documenti/Specifiche-tecniche-relative-al-Sistema-di-Interscambio-versione-1.8.4.pdf
-// https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1
+// Elenco controlli 2.1, p. 3.
+// https://www.fatturapa.gov.it/export/documenti/Specifiche-tecniche-relative-al-Sistema-di-Interscambio-versione-1.8.5.pdf
+// https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_
 import { describe, expect, test } from 'vitest';
 import { BuildError, build, SdiFileNameError, sdiFileName, validate } from '../src/index.js';
 import { fpr12 } from './helpers/invoices.js';
