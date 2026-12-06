@@ -120,3 +120,25 @@ export class CreateInvoiceError extends Error {
     this.problems = problems;
   }
 }
+
+/** Codes of {@link SdiFileNameError}: stable, unlike the message. */
+export type SdiFileNameErrorCode = 'fileName.invalid';
+
+/**
+ * Thrown by `sdiFileName` when its input doesn't make a name the SdI accepts.
+ *
+ * - `fileName.invalid`: `IdPaese` is not two upper-case letters, `IdCodice` is not 11–16 letters
+ *   or digits with `IdPaese` IT (2–28 otherwise), or the progressivo is not 1–5 letters or digits.
+ *
+ * The message is in Italian and names the wrong field.
+ */
+export class SdiFileNameError extends Error {
+  override readonly name: string = 'SdiFileNameError';
+  /** What went wrong, stable across releases. */
+  readonly code: SdiFileNameErrorCode;
+
+  constructor(code: SdiFileNameErrorCode, message: string) {
+    super(message);
+    this.code = code;
+  }
+}

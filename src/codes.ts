@@ -30,6 +30,7 @@ export const structureCodes = [
 
 /** Checks of the SdI that give an error: the problem code is `sdi.<code>`. */
 export const sdiErrorCodes = [
+  '00001',
   '00300',
   '00301',
   '00302',
@@ -75,6 +76,7 @@ export const sdiErrorCodes = [
 
 /** Checks of the SdI with a part that is only a warning: the problem code is `sdi.<code>.warn`. */
 export const sdiWarningCodes = [
+  '00001',
   '00306',
   '00330',
   '00418',
