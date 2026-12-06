@@ -1,6 +1,8 @@
 import { basename } from 'node:path';
 import { type Problem, type ValidateOptions, validate } from '../../index.js';
+import { checkSignedFileSize } from '../../sdi/00003.js';
 import { calendarDay } from '../../sdi/today.js';
+import { sortProblems } from '../../validation/report.js';
 import { type ParsedArgs, UsageError } from '../args.js';
 import type { Command } from '../command.js';
 import { Exit, type ExitCode, worst } from '../exit.js';
@@ -96,8 +98,17 @@ async function check(source: string, options: ValidateOptions, io: Io): Promise<
     file: source,
     valid,
     ...(input.file.p7m ? { lenient: input.file.lenient } : {}),
-    problems,
+    problems: input.file.p7m ? withSignedFileSize(problems, input.file.size) : problems,
   };
+}
+
+/**
+ * The SdI receives the `.p7m`, not its XML: the size warning of the XML gives way to the one of
+ * the signed file, so it comes once and about the file that is sent.
+ */
+function withSignedFileSize(problems: readonly Problem[], size: number): Problem[] {
+  const others = problems.filter((problem) => problem.code !== 'sdi.00003.warn');
+  return sortProblems([...others, ...checkSignedFileSize(size)]);
 }
 
 function exitCode(outcome: Outcome): ExitCode {

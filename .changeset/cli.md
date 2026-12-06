@@ -16,7 +16,9 @@ sono sbagliati; con più file vince il peggiore.
   `{ file, error: { code, message } }` per un file illeggibile (`file.read`, `p7m.*`, `xml.*`).
   `--today AAAA-MM-GG` è la data di riferimento del controllo 00403, come l'opzione `today`.
   `--sdi-name` controlla anche il nome del file come il SdI (errore `sdi.00001`), come l'opzione
-  `fileName`; con stdin si ignora. Colori solo sul terminale, mai con `NO_COLOR`.
+  `fileName`; con stdin si ignora. Su un `.p7m` l'avviso `sdi.00003.warn` (oltre 5.000.000 byte)
+  misura il file firmato, che è quello che si invia al SdI, non l'XML che contiene, e compare una
+  volta sola. Colori solo sul terminale, mai con `NO_COLOR`.
 - `show <file>` stampa il contenuto di una fattura come JSON indentato, con i campi del modello
   di `parse`. Non la valida.
 - `extract <file…> [--dir <cartella>] [--force]` salva l'XML di un `.p7m` (il nome del file senza

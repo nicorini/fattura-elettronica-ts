@@ -461,6 +461,9 @@ uscita, per gli script e la CI, è il peggiore tra i file:
 | `1`    | almeno un errore di validazione: il SdI scarterebbe la fattura                                                              |
 | `2`    | impossibile controllare: file mancante, non FatturaPA, `.p7m` rotto, argomenti sbagliati (o, con `extract`, file esistente) |
 
+Su un `.p7m` l'avviso `sdi.00003.warn` (file oltre i 5 MB) misura il file firmato, che è quello
+che si invia al SdI, e non l'XML che contiene.
+
 Le opzioni:
 
 - `--json` stampa un array con un elemento per file: `{ file, valid, lenient?, problems }`, con i
