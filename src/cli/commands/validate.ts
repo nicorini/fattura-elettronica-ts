@@ -1,9 +1,10 @@
+import { basename } from 'node:path';
 import { type Problem, type ValidateOptions, validate } from '../../index.js';
 import { calendarDay } from '../../sdi/today.js';
 import { type ParsedArgs, UsageError } from '../args.js';
 import type { Command } from '../command.js';
 import { Exit, type ExitCode, worst } from '../exit.js';
-import { type InputFailure, readInput } from '../input.js';
+import { type InputFailure, readInput, STDIN } from '../input.js';
 import type { Io } from '../io.js';
 import { type Style, styleFor } from '../style.js';
 
@@ -29,6 +30,8 @@ struttura dell'XSD e i controlli del SdI fattibili senza i dati dell'Agenzia. Co
 Opzioni:
   --json              stampa l'esito in JSON: un array con un elemento per file
   --today AAAA-MM-GG  data di riferimento del controllo 00403 (date nel futuro); di default oggi
+  --sdi-name          controlla anche il nome del file come il SdI (00001), per esempio
+                      IT01234567890_00001.xml; non vale con stdin
   -h, --help          mostra questo aiuto
 
 Codici di uscita: 0 nessun errore (anche con avvisi), 1 almeno un errore di validazione,
@@ -37,6 +40,7 @@ Codici di uscita: 0 nessun errore (anche con avvisi), 1 almeno un errore di vali
   options: {
     json: { type: 'boolean' },
     today: { type: 'string' },
+    'sdi-name': { type: 'boolean' },
   },
   run: runValidate,
 };
@@ -46,8 +50,16 @@ async function runValidate(args: ParsedArgs, io: Io): Promise<ExitCode> {
     throw new UsageError('Indica almeno un file da controllare, o - per stdin.');
   }
   const options = validateOptions(args);
+  const sdiName = args.values['sdi-name'] === true;
+  if (sdiName && args.positionals.includes(STDIN)) {
+    io.stderr.write('--sdi-name non vale con stdin (-): il nome del file non si controlla.\n');
+  }
   const outcomes: Outcome[] = [];
-  for (const source of args.positionals) outcomes.push(await check(source, options, io));
+  for (const source of args.positionals) {
+    // The SdI sees only the final name of the path; stdin has no name to check.
+    const fileName = sdiName && source !== STDIN ? { fileName: basename(source) } : {};
+    outcomes.push(await check(source, { ...options, ...fileName }, io));
+  }
   io.stdout.write(
     args.values.json === true
       ? `${JSON.stringify(outcomes, null, 2)}\n`
