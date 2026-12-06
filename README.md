@@ -342,6 +342,34 @@ Se un dato che serve a un calcolo manca (per esempio l'`ImponibileCassa`), `crea
 `CreateInvoiceError` con l'elenco dei problemi. La struttura non la controlla: ci pensano `build` e
 `validate`.
 
+### Dare il nome al file da inviare
+
+Il SdI scarta un file con il nome sbagliato (codice 00001). Il nome è
+`<paese><identificativo>_<progressivo>.xml`, o `.xml.p7m` se firmato CAdES: `sdiFileName` lo
+compone, e l'opzione `fileName` di `validate` e `build` lo controlla.
+
+```ts
+import { readFile } from 'node:fs/promises';
+import { parse, sdiFileName, validate } from 'fattura-elettronica-ts';
+
+const fattura = parse(await readFile('fattura.xml'));
+const { IdTrasmittente } = fattura.FatturaElettronicaHeader.DatiTrasmissione;
+
+// Il progressivo lo sceglie e lo conserva il gestionale: mai due volte lo stesso.
+const fileName = sdiFileName({ ...IdTrasmittente, progressivo: '00001' });
+console.log(fileName); // IT01234567890_00001.xml
+
+const { problems } = validate(fattura, { fileName: 'fattura-1.xml' });
+console.log(problems.filter((problem) => problem.code === 'sdi.00001')); // nome scartato
+```
+
+L'identificativo è di solito quello di `IdTrasmittente`, ma il SdI non lo confronta con la
+fattura: un intermediario può usare il proprio. Il progressivo ha da 1 a 5 lettere o cifre; se i
+dati non danno un nome valido, `sdiFileName` lancia `SdiFileNameError` (`fileName.invalid`). La
+libreria non conta i progressivi e non ricorda i nomi già usati: un nome inviato due volte lo
+scarta il SdI (00002). Un nome valido solo ignorando le maiuscole (`.XML`) dà l'avviso
+`sdi.00001.warn`, perché le Specifiche non dicono se il SdI lo accetta.
+
 ### Mostrare i problemi all'utente
 
 Ogni problema ha un `path` con i nomi del modello, da collegare al campo del modulo, e un `code`
@@ -410,6 +438,8 @@ console.log(options);
   ritorno. `validate` avvisa se il file supera i 5 MB che il SdI accetta.
 - **`extractP7m`**: dalla busta firmata `.p7m` all'XML, da passare a `parse`. Legge DER, BER,
   base64 e PEM, le buste annidate e i file malformati noti; non verifica la firma.
+- **`sdiFileName`**: il nome del file da inviare al SdI, dall'identificativo e dal progressivo
+  che sceglie il gestionale; l'opzione `fileName` di `validate` e `build` controlla un nome.
 
 In programma: una riga di comando.
 

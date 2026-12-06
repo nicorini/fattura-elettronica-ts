@@ -19,6 +19,10 @@ import {
   type Natura,
   type Problem,
   type ProblemCode,
+  type SdiFileNameError,
+  type SdiFileNameErrorCode,
+  type SdiFileNameInput,
+  sdiFileName,
   type ValidateOptions,
   type ValidationResult,
   validate,
@@ -29,6 +33,34 @@ test('validate and build take named options, and build has every option of valid
   expectTypeOf(validate).parameter(1).toEqualTypeOf<ValidateOptions | undefined>();
   expectTypeOf(build).parameter(1).toEqualTypeOf<BuildOptions | undefined>();
   expectTypeOf<BuildOptions>().toExtend<ValidateOptions>();
+});
+
+test('validate and build take the name of the file as a string', () => {
+  expectTypeOf<ValidateOptions['fileName']>().toEqualTypeOf<string | undefined>();
+  expectTypeOf<BuildOptions['fileName']>().toEqualTypeOf<string | undefined>();
+});
+
+test('sdiFileName takes the identificativo and the progressivo, and returns the name', () => {
+  expectTypeOf(sdiFileName).parameters.toEqualTypeOf<[input: SdiFileNameInput]>();
+  expectTypeOf(sdiFileName).returns.toEqualTypeOf<string>();
+  expectTypeOf<SdiFileNameInput>().toEqualTypeOf<{
+    readonly IdPaese: string;
+    readonly IdCodice: string;
+    readonly progressivo: string;
+    readonly signed?: boolean;
+  }>();
+  // The IdTrasmittente of the model, spread, with the progressivo.
+  expectTypeOf<
+    FatturaElettronica['FatturaElettronicaHeader']['DatiTrasmissione']['IdTrasmittente'] & {
+      progressivo: string;
+    }
+  >().toExtend<SdiFileNameInput>();
+});
+
+test('a SdiFileNameError has a SdiFileNameErrorCode', () => {
+  expectTypeOf<SdiFileNameError>().toExtend<Error>();
+  expectTypeOf<SdiFileNameError['code']>().toEqualTypeOf<SdiFileNameErrorCode>();
+  expectTypeOf<SdiFileNameErrorCode>().toEqualTypeOf<'fileName.invalid'>();
 });
 
 test('the problems of a result are read-only', () => {

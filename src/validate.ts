@@ -3,6 +3,7 @@ import type { FatturaElettronica } from './generated/model.js';
 import type { Problem, ValidationResult } from './problem.js';
 import { readFattura } from './read.js';
 import { checkFileSize } from './sdi/00003.js';
+import { checkFileName } from './sdi/file-name.js';
 import { sdiRules } from './sdi/rules.js';
 import { calendarDay, todayInRome } from './sdi/today.js';
 import { checkObject } from './validation/object.js';
@@ -18,6 +19,12 @@ export interface ValidateOptions {
    * `option.today`.
    */
   readonly today?: string;
+  /**
+   * Name of the file that will be sent to the SdI, without its folder
+   * (`IT01234567890_00001.xml`). Given, it is checked like the SdI does (00001); it is never
+   * compared with the invoice. Missing, the name is not checked.
+   */
+  readonly fileName?: string;
 }
 
 /**
@@ -41,6 +48,9 @@ export interface ValidateOptions {
  *
  * @param options.today Reference date (`AAAA-MM-GG`) of the check on dates in the future; a value
  * that is not a date of the calendar is the error `option.today`.
+ * @param options.fileName Name of the file that will be sent to the SdI, checked like the SdI does:
+ * the error `sdi.00001` if it is rejected, the warning `sdi.00001.warn` if it is valid only
+ * ignoring case. Whether it was already sent (00002) is not known.
  * @example
  * const { valid, problems } = validate(readFileSync('fattura.xml'));
  * for (const problem of problems) console.log(problem.path, problem.message);
@@ -55,6 +65,7 @@ export function validate(
   }
   const fattura = checkStructure(input, report);
   if (fattura !== undefined) runRules(fattura, resolveToday(options?.today, report), report);
+  if (options?.fileName !== undefined) report.problems.push(...checkFileName(options.fileName));
   return result(sortProblems(report.problems));
 }
 
