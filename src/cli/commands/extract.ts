@@ -185,7 +185,7 @@ async function createFolder(folder: string, dir: string): Promise<void> {
 async function write(folder: string, file: Extracted, force: boolean): Promise<void> {
   const path = resolve(folder, file.name);
   if (dirname(path) !== folder) {
-    throw new Error(`The name ${JSON.stringify(file.name)} is not a file of the folder.`);
+    throw new ExtractFailure(`Il nome ${JSON.stringify(file.name)} non è un file della cartella.`);
   }
   try {
     if (force) await rm(path, { force: true });
