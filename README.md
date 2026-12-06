@@ -9,7 +9,7 @@ verso privati e verso la Pubblica Amministrazione. È pensata per chi deve integ
 gestionale o in un servizio: trova gli errori prima che la fattura arrivi al Sistema di
 Interscambio (SdI).
 
-- **Modello 1:1 con l'XSD.** I tipi sono generati dallo schema ufficiale 1.2.3: stessi nomi
+- **Modello 1:1 con l'XSD.** I tipi sono generati dallo schema ufficiale 1.2.4: stessi nomi
   (`CedentePrestatore`, `DatiRiepilogo`), stessa struttura, i codici (`TipoDocumento`, `Natura`…)
   limitati ai valori ammessi. Chi conosce il tracciato lo ritrova com'è, e l'editor completa il
   resto.
@@ -372,11 +372,14 @@ segnalazione, di successo o di problema, aiuta.
 
 ## Specifiche supportate
 
-- Schema XSD FatturaPA **1.2.3** e Specifiche tecniche del formato 1.4.
-- Elenco controlli del SdI 2.0, Specifiche tecniche del SdI 1.8.4 e Allegato A alle Specifiche
-  tecniche 1.9.1.
+Le specifiche in vigore dall'11 gennaio 2027:
 
-`parse` legge anche i file conformi alle versioni precedenti dello schema (1.2, 1.2.1, 1.2.2).
+- Schema XSD FatturaPA **1.2.4** e Specifiche tecniche del formato 1.5.
+- Elenco controlli del SdI 2.1, Specifiche tecniche del SdI 1.8.5 e Allegato A alle Specifiche
+  tecniche 1.10.
+
+`parse` legge anche i file conformi alle versioni precedenti dello schema (1.2, 1.2.1, 1.2.2,
+1.2.3).
 `validate` e `build` applicano sempre le regole in vigore, anche alle fatture vecchie. Un
 controllo automatico apre una issue quando l'Agenzia delle Entrate pubblica nuove specifiche.
 
@@ -402,7 +405,7 @@ giorni, secondo gravità e priorità; le correzioni escono sull'ultima versione.
 ## Licenza
 
 Il codice è sotto licenza [MIT](LICENSE). Ne sono esclusi i file ufficiali copiati così come
-sono, che restano dei loro autori: in [`specs/`](specs/fatturapa-1.2.3/) lo schema XSD FatturaPA
+sono, che restano dei loro autori: in [`specs/`](specs/) lo schema XSD FatturaPA
 dell'Agenzia delle Entrate e lo schema xmldsig del W3C (con la W3C Software License, riportata nel
 file); in [`test/fixtures/official/`](test/fixtures/official/) gli esempi di fattura dell'Agenzia
 delle Entrate. La provenienza di ciascuno è nel README della cartella.

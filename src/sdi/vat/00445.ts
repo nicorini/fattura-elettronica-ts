@@ -7,7 +7,7 @@ const GENERIC = new Set(['N2', 'N3', 'N6']);
 
 /**
  * 00445: the generic Natura N2, N3 and N6, which the XSD still lists, are refused since
- * 1 January 2021 on cassa, lines and summaries (Elenco controlli 2.0, p. 39).
+ * 1 January 2021 on cassa, lines and summaries (Elenco controlli 2.1, p. 39).
  */
 export const rule00445: SdiRule = (fattura) => {
   const problems: Problem[] = [];

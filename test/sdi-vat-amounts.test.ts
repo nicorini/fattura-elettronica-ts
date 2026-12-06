@@ -7,8 +7,8 @@ import { vatProblems } from './helpers/vat.js';
 const SERVIZI = 'FatturaElettronicaBody[0].DatiBeniServizi';
 
 // 00423: "IF ( PrezzoTotale != ( PrezzoUnitario ± MaggiorazioneTot o ScontoTot ) * Quantità )",
-// Quantita "se non presente si considera pari a 1" (Elenco controlli SdI 2.0, pp. 26-30,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+// Quantita "se non presente si considera pari a 1" (Elenco controlli SdI 2.1, pp. 26-30,
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
 describe('00423 PrezzoTotale', () => {
   const linePath = 'FatturaElettronicaBody[0].DatiBeniServizi.DettaglioLinee[0].PrezzoTotale';
 
@@ -26,7 +26,7 @@ describe('00423 PrezzoTotale', () => {
         path: linePath,
         message: expect.stringContaining('PrezzoTotale'),
         severity: 'error',
-        source: 'Elenco controlli SdI 2.0, p. 26',
+        source: 'Elenco controlli SdI 2.1, p. 26',
         expected: '100.04',
         actual: '100.00',
       },
@@ -41,9 +41,9 @@ describe('00423 PrezzoTotale', () => {
     expect(vatProblems(fattura)).toEqual([]);
   });
 
-  // Allegato A 1.9.1, p. 51: scarto "Se non viene verificata la suddetta corrispondenza e la
+  // Allegato A 1.10, p. 54: scarto "Se non viene verificata la suddetta corrispondenza e la
   // differenza è superiore a ±1 centesimo di euro (tolleranza ammessa)"
-  // (https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1).
+  // (https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_).
   // The Elenco controlli says instead "inferiore a ±0,01" (p. 27); the real SdI accepted more than
   // both (below).
   test('a difference of exactly 0.01 passes, with a warn.tolerance', () => {
@@ -55,7 +55,7 @@ describe('00423 PrezzoTotale', () => {
         path: linePath,
         message: expect.stringContaining('00423'),
         severity: 'warning',
-        source: 'Elenco controlli SdI 2.0, p. 26',
+        source: 'Elenco controlli SdI 2.1, p. 26',
         expected: '100.01',
         actual: '100.00',
       },
@@ -77,7 +77,7 @@ describe('00423 PrezzoTotale', () => {
         path: linePath,
         message: expect.stringContaining('100.01'),
         severity: 'warning',
-        source: 'Allegato A, Specifiche tecniche 1.9.1, p. 51',
+        source: 'Allegato A, Specifiche tecniche 1.10, p. 54',
         expected: '100.01',
         actual: '100.00',
       },
@@ -114,7 +114,7 @@ describe('00423 PrezzoTotale', () => {
 
   // The SdI compares with the exact product: in Caso 2 the result is 42092.05875 and "per effetto
   // della tolleranza, è ammissibile anche un <PrezzoTotale> con i valori 42092.05 oppure 42092.06"
-  // (Elenco controlli SdI 2.0, p. 29), so the error stays on the exact product. The
+  // (Elenco controlli SdI 2.1, p. 29), so the error stays on the exact product. The
   // warn.tolerance is the library's own: a PrezzoTotale equal to the product rounded to the cent,
   // half-up away from zero, is how a seller writes it and gets no warning.
   describe('with a price of many decimals', () => {
@@ -164,7 +164,7 @@ describe('00423 PrezzoTotale', () => {
     ]);
   });
 
-  // The three worked examples of the Elenco controlli 2.0: Caso 1 on p. 28, Caso 2 on p. 29, Caso 3
+  // The three worked examples of the Elenco controlli 2.1: Caso 1 on p. 28, Caso 2 on p. 29, Caso 3
   // on p. 30. 100 pieces at 500.00 with three or four discounts.
   const caso = (sconti: { Percentuale?: string; Importo?: string }[], prezzoTotale: string) => {
     const fattura = fpr12();
@@ -226,7 +226,7 @@ describe('00423 PrezzoTotale', () => {
     expect(vatProblems(fattura)).toEqual([]);
   });
 
-  // A negative Importo: the Elenco controlli 2.0, p. 27, gives the direction with Tipo ("IF ( Tipo
+  // A negative Importo: the Elenco controlli 2.1, p. 27, gives the direction with Tipo ("IF ( Tipo
   // == "SC" ) add Importo to ScontoTot ELSE-IF ( Tipo == "MG" ) add Importo to
   // MaggiorazioneTot") and never speaks of the sign of Importo, which the XSD allows
   // (Amount8DecimalType, "[\-]?[0-9]{1,11}\.[0-9]{2,8}"). With the sign, a discount of -10.00
@@ -257,7 +257,7 @@ describe('00423 PrezzoTotale', () => {
             path: linePath,
             message: expect.stringContaining('Importo negativo'),
             severity: 'warning',
-            source: 'Elenco controlli SdI 2.0, p. 27',
+            source: 'Elenco controlli SdI 2.1, p. 27',
             expected: tipo === 'SC' ? '110.00' : '90.00',
             actual: totale,
           },
@@ -280,8 +280,8 @@ describe('00423 PrezzoTotale', () => {
   });
 
   // "In caso di presenza contemporanea di Importo e Percentuale, si considera solo il primo ai
-  // fini del calcolo" (Elenco controlli SdI 2.0, p. 27,
-  // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+  // fini del calcolo" (Elenco controlli SdI 2.1, p. 27,
+  // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
   // "Il primo" is ambiguous: Importo is named first, Percentuale comes first in the XSD, and
   // Caso 3 (p. 30) uses an Importo that agrees with its Percentuale. Only a secondary source, a
   // 2016 note by Zucchetti, says "IL SISTEMA DA' PRIORITA' ALL'IMPORTO"
@@ -310,7 +310,7 @@ describe('00423 PrezzoTotale', () => {
             path: linePath,
             message: expect.stringContaining('Percentuale'),
             severity: 'warning',
-            source: 'Elenco controlli SdI 2.0, p. 27',
+            source: 'Elenco controlli SdI 2.1, p. 27',
             expected: '90.00',
             actual: totale,
           },
@@ -439,10 +439,10 @@ describe('00423 PrezzoTotale', () => {
 
 // 00421: "IF ( Imposta != ( AliquotaIVA * ImponibileImporto ) ∕ 100 )", rounded to 2 decimals
 // "per difetto, se la terza cifra decimale è inferiore a 5, per eccesso se la terza cifra decimale
-// è uguale o maggiore di 5" (Elenco controlli SdI 2.0, p. 24,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
-// Tolerance: scarto if the difference "è superiore a ±1 centesimo di euro" (Allegato A 1.9.1,
-// p. 56, https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1).
+// è uguale o maggiore di 5" (Elenco controlli SdI 2.1, p. 24,
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
+// Tolerance: scarto if the difference "è superiore a ±1 centesimo di euro" (Allegato A 1.10,
+// p. 59, https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_).
 describe('00421 Imposta', () => {
   const impostaPath = 'FatturaElettronicaBody[0].DatiBeniServizi.DatiRiepilogo[0].Imposta';
   const withImposta = (imposta: string, imponibile = '100.00') => {
@@ -467,7 +467,7 @@ describe('00421 Imposta', () => {
         path: impostaPath,
         message: expect.stringContaining('00421'),
         severity: 'warning',
-        source: 'Elenco controlli SdI 2.0, p. 24',
+        source: 'Elenco controlli SdI 2.1, p. 24',
         expected: '22.00',
         actual: '22.01',
       },
@@ -482,7 +482,7 @@ describe('00421 Imposta', () => {
         path: impostaPath,
         message: expect.stringContaining('Imposta'),
         severity: 'error',
-        source: 'Elenco controlli SdI 2.0, p. 24',
+        source: 'Elenco controlli SdI 2.1, p. 24',
         expected: '22.00',
         actual: '22.02',
       },
@@ -505,10 +505,10 @@ describe('00421 Imposta', () => {
 
 // 00422: "Per ogni valore distinto di AliquotaIVA", Σ ImponibileImporto of the DatiRiepilogo =
 // Σ PrezzoTotale of the lines + Σ ImportoContributoCassa + Σ Arrotondamento of the DatiRiepilogo,
-// where the rates are those of the lines and of DatiCassaPrevidenziale (Elenco controlli SdI 2.0,
-// p. 25, https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
-// Tolerance: scarto if the difference "è superiore a ±1 euro" (Allegato A 1.9.1, p. 56,
-// https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1).
+// where the rates are those of the lines and of DatiCassaPrevidenziale (Elenco controlli SdI 2.1,
+// p. 25, https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
+// Tolerance: scarto if the difference "è superiore a ±1 euro" (Allegato A 1.10, p. 59,
+// https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_).
 describe('00422 ImponibileImporto', () => {
   const imponibilePath =
     'FatturaElettronicaBody[0].DatiBeniServizi.DatiRiepilogo[0].ImponibileImporto';
@@ -530,7 +530,7 @@ describe('00422 ImponibileImporto', () => {
         path: imponibilePath,
         message: expect.stringContaining('00422'),
         severity: 'warning',
-        source: 'Elenco controlli SdI 2.0, p. 25',
+        source: 'Elenco controlli SdI 2.1, p. 25',
         expected: '100.00',
         actual: '101.00',
       },
@@ -545,7 +545,7 @@ describe('00422 ImponibileImporto', () => {
         path: imponibilePath,
         message: expect.stringContaining('ImponibileImporto'),
         severity: 'error',
-        source: 'Elenco controlli SdI 2.0, p. 25',
+        source: 'Elenco controlli SdI 2.1, p. 25',
         expected: '100.00',
         actual: '101.01',
       },
@@ -553,7 +553,7 @@ describe('00422 ImponibileImporto', () => {
   });
 
   // ImponibileImporto has 2 decimals (Amount2DecimalType) and PrezzoTotale up to 8
-  // (Amount8DecimalType, Schema_VFPR12_v1.2.3.xsd): the sum rounded to the cent is how a seller
+  // (Amount8DecimalType, Schema_VFPR12_v1.2.4.xsd): the sum rounded to the cent is how a seller
   // writes it, and gets no warn.tolerance; the error stays on the exact sum.
   test('the sum of lines of many decimals, rounded to the cent, is no problem', () => {
     const fattura = fpr12();

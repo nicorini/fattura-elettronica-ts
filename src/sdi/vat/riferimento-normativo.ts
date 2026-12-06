@@ -4,7 +4,7 @@ import { libraryWarning, type SdiRule } from '../rule.js';
 import { SPECIFICHE_FORMATO, source } from '../sources.js';
 
 /**
- * A DatiRiepilogo with a Natura and no RiferimentoNormativo: the Specifiche del formato 1.4 make
+ * A DatiRiepilogo with a Natura and no RiferimentoNormativo: the Specifiche del formato 1.5 make
  * the law "obbligatorio" there (p. 27), but no check of the SdI rejects it, so a warning.
  */
 export const ruleRiferimentoNormativo: SdiRule = (fattura) => {

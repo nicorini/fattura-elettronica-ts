@@ -1,9 +1,9 @@
-// Generated from specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd by scripts/generate.
+// Generated from specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd by scripts/generate.
 // Do not edit: change the generator and run `pnpm generate`.
 
 import type { ComplexTypeSpec, RootSpec } from '../schema/spec.js';
 
-/** Root element of the invoice (XSD 1.2.3). */
+/** Root element of the invoice (XSD 1.2.4). */
 export const root: RootSpec = {
   name: 'FatturaElettronica',
   namespace: 'http://ivaservizi.agenziaentrate.gov.it/docs/xsd/fatture/v1.2',

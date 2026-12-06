@@ -14,7 +14,7 @@ codice fiscale `09876543210` del cessionario (anche qui 7), partita IVA `2468101
 `sdi.00306`, e l'avviso `warn.partitaIva`; i test che li scrivono con `build` usano
 `{ validate: false }`. "Valido per l'XSD" nella tabella riguarda solo la struttura.
 
-| File                      | Formato | Valido per l'XSD 1.2.3 | Note                                                   |
+| File                      | Formato | Valido per l'XSD 1.2.4 | Note                                                   |
 | ------------------------- | ------- | ---------------------- | ------------------------------------------------------ |
 | `IT01234567890_FPA01.xml` | FPA12   | sì                     |                                                        |
 | `IT01234567890_FPA02.xml` | FPA12   | sì                     | fine riga LF; gli altri hanno CRLF                     |
@@ -30,4 +30,4 @@ codice fiscale `09876543210` del cessionario (anche qui 7), partita IVA `2468101
   expected".
 - **Conti**: righe da 5.00 e 20.00 al 22%, ma `ImponibileImporto` 27.00 e `Imposta` 5.95, senza
   cassa né arrotondamenti. La differenza di 2 € supera la tolleranza di 1 € del controllo 00422
-  del SdI (Allegato A alle Specifiche tecniche 1.9.1).
+  del SdI (Allegato A alle Specifiche tecniche 1.10).

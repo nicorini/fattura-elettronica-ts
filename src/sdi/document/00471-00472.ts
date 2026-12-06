@@ -32,11 +32,11 @@ export const rule00471and00472: SdiRule = (fattura) => {
     if (same && isOneOf(tipo, MUST_DIFFER.error)) {
       problems.push(sdiError('00471', path, differ(tipo), source(ELENCO_CONTROLLI, 40)));
     } else if (same && isOneOf(tipo, MUST_DIFFER.warning)) {
-      problems.push(sdiWarning('00471', path, differ(tipo), source(ALLEGATO_A, 119)));
+      problems.push(sdiWarning('00471', path, differ(tipo), source(ALLEGATO_A, 122)));
     } else if (!same && isOneOf(tipo, MUST_MATCH.error)) {
       problems.push(sdiError('00472', path, match(tipo), source(ELENCO_CONTROLLI, 41)));
     } else if (!same && isOneOf(tipo, MUST_MATCH.warning)) {
-      problems.push(sdiWarning('00472', path, match(tipo), source(ALLEGATO_A, 119)));
+      problems.push(sdiWarning('00472', path, match(tipo), source(ALLEGATO_A, 122)));
     }
   }
   return problems;

@@ -529,7 +529,7 @@ describe('codes other libraries refused', () => {
   // (XI for Northern Ireland), #385 (TD28 from San Marino):
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues?q=265+370+374+314+385.
   // "Nei casi di TD17 e TD19 è ammessa l'indicazione del valore 'OO' nell'elemento 1.2.1.1.1
-  // <IdPaese>" (Allegato A 1.9.1, p. 119). TD29 is new in XSD 1.2.3. #385 asked TD28 to want SM,
+  // <IdPaese>" (Allegato A 1.10, p. 122). TD29 is new in XSD 1.2.3. #385 asked TD28 to want SM,
   // as the Allegato A 1.7.1 said: "nel caso del TD28, l'elemento 1.2.1.1.1 <IdPaese> deve essere
   // valorizzato con il valore SM" (p. 121,
   // https://www.agenziaentrate.gov.it/portale/documents/20143/451259/Allegato+A+-+Specifiche+tecniche+vers+1.7.1.pdf/5c3de81a-7ad5-34a7-54b0-735b1456972c).
@@ -551,6 +551,15 @@ describe('codes other libraries refused', () => {
     expectReadAndWritten(fattura);
   });
 
+  // RF21, "Regime forfetario di cui all'art. 86 del Decreto Legislativo n. 117 del 3 luglio 2017"
+  // (Schema_VFPR12_v1.2.4.xsd, RegimeFiscaleType; Allegato A 1.10, p. 70,
+  // https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_).
+  test('RF21, new in XSD 1.2.4, is accepted', () => {
+    const fattura = fpr12();
+    fattura.FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.RegimeFiscale = 'RF21';
+    expectReadAndWritten(fattura);
+  });
+
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/440
   test('an Email whose domain starts with a digit is accepted', () => {
     const fattura = fpr12();
@@ -561,13 +570,13 @@ describe('codes other libraries refused', () => {
   });
 });
 
-// Sources: Elenco controlli SdI 2.0,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf;
-// Allegato A, Specifiche tecniche 1.9.1,
-// https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1.
+// Sources: Elenco controlli SdI 2.1,
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf;
+// Allegato A, Specifiche tecniche 1.10,
+// https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_.
 describe('checks of the SdI other libraries got wrong', () => {
   // https://github.com/fatturaelettronicaphp/FatturaElettronica/issues/106: "IF ( non esiste
-  // IdFiscaleIVA && non esiste CodiceFiscale ) ERRORE (00417)" (Elenco controlli SdI 2.0, p. 20).
+  // IdFiscaleIVA && non esiste CodiceFiscale ) ERRORE (00417)" (Elenco controlli SdI 2.1, p. 20).
   test('a customer with neither P.IVA nor codice fiscale is valid for the XSD, 00417 for the SdI', () => {
     const fattura = fpr12();
     delete fattura.FatturaElettronicaHeader.CessionarioCommittente.DatiAnagrafici.CodiceFiscale;
@@ -581,7 +590,7 @@ describe('checks of the SdI other libraries got wrong', () => {
   // .NET#409, #388: a sole trader gives goods to himself as a private person (TD27), and the
   // customer has only the codice fiscale. "Nei casi in cui in fattura sia presente il solo
   // IDCessionarioCF per il cessionario, si risale all' IDCessionarioPIVA attraverso interrogazione
-  // di Anagrafe Tributaria" (Elenco controlli SdI 2.0, p. 40): offline there is nothing to compare.
+  // di Anagrafe Tributaria" (Elenco controlli SdI 2.1, p. 40): offline there is nothing to compare.
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues?q=409+388
   test('TD27 from a sole trader to himself by codice fiscale is accepted', () => {
     const fattura = fpr12();
@@ -593,9 +602,9 @@ describe('checks of the SdI other libraries got wrong', () => {
   });
 
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/396: "IF ( TipoDocumento
-  // == TD21 ) IF ( IDCedente != IDCessionarioIVA ) ERRORE (00472)" (Elenco controlli SdI 2.0,
+  // == TD21 ) IF ( IDCedente != IDCessionarioIVA ) ERRORE (00472)" (Elenco controlli SdI 2.1,
   // p. 41) compares the P.IVA; "i tipi documento TD21 e TD27 non ammettono l'indicazione in fattura
-  // di un cedente diverso dal cessionario" (Allegato A 1.9.1, p. 119).
+  // di un cedente diverso dal cessionario" (Allegato A 1.10, p. 122).
   test.each(['TD21', 'TD27'] as const)(
     '%s with the same P.IVA and a codice fiscale for the supplier only is accepted',
     (tipo) => {
@@ -605,7 +614,7 @@ describe('checks of the SdI other libraries got wrong', () => {
 
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/386: "IF ( IDPaeseCedente
   // != IT && IDPaeseCessionario != IT ) ERRORE (00476)" reads both from IdFiscaleIVA/IdPaese
-  // (Elenco controlli SdI 2.0, p. 45), and a customer with only the codice fiscale has none.
+  // (Elenco controlli SdI 2.1, p. 45), and a customer with only the codice fiscale has none.
   test('a supplier of the Vatican and a customer with only a codice fiscale is accepted', () => {
     const fattura = fpr12();
     const cedente = fattura.FatturaElettronicaHeader.CedentePrestatore;
@@ -621,16 +630,16 @@ describe('checks of the SdI other libraries got wrong', () => {
 
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/387: 00471 compares the
   // IdFiscaleIVA, even when the supplier has a codice fiscale too. "IF ( TipoDocumento == TD16
-  // [...] ) IF ( IDCedente == IDCessionarioIVA ) ERRORE (00471)" (Elenco controlli SdI 2.0, p. 40).
+  // [...] ) IF ( IDCedente == IDCessionarioIVA ) ERRORE (00471)" (Elenco controlli SdI 2.1, p. 40).
   test('TD16 with the same P.IVA is 00471, even with a codice fiscale for the supplier', () => {
     expect(errors(toHimself('TD16'))).toEqual([
       { code: 'sdi.00471', path: `${DOCUMENTO}.TipoDocumento` },
     ]);
   });
 
-  // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/378: the Allegato A 1.9.1,
-  // p. 119, adds "TD01, TD02, TD03, TD06 [...] TD24, TD25, TD28" to the types of 00471, which the
-  // Elenco controlli SdI 2.0 (p. 40) doesn't list: a warning.
+  // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/378: the Allegato A 1.10,
+  // p. 122, adds "TD01, TD02, TD03, TD06 [...] TD24, TD25, TD28" to the types of 00471, which the
+  // Elenco controlli SdI 2.1 (p. 40) doesn't list: a warning.
   test('TD01 with the same P.IVA is a warning of 00471', () => {
     expect(validate(toHimself('TD01')).problems).toEqual([
       expect.objectContaining({
@@ -643,7 +652,7 @@ describe('checks of the SdI other libraries got wrong', () => {
 
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/309: "1.1.4
   // <CodiceDestinatario> di 6 caratteri a fronte di 1.1.3 <FormatoTrasmissione> con valore
-  // "FPR12"" is 00427 (Elenco controlli SdI 2.0, p. 33).
+  // "FPR12"" is 00427 (Elenco controlli SdI 2.1, p. 33).
   test('an FPR12 invoice with a CodiceDestinatario of 6 characters is 00427', () => {
     const fattura = fpr12();
     fattura.FatturaElettronicaHeader.DatiTrasmissione.CodiceDestinatario = 'ABC123';
@@ -654,7 +663,7 @@ describe('checks of the SdI other libraries got wrong', () => {
 
   // https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/394: the SdI accepted the
   // attached invoice, whose line 15 is 0.0930 × 200 with a 48% discount, 9.672, written as 9.66.
-  // The Allegato A 1.9.1 refuses a difference "superiore a ±1 centesimo di euro" (p. 51): 0.012 is
+  // The Allegato A 1.10 refuses a difference "superiore a ±1 centesimo di euro" (p. 54): 0.012 is
   // a warning, not an error.
   test('a discounted line off by 0.012, accepted by the SdI, is valid with a warning', () => {
     const fattura = fpr12();
@@ -675,9 +684,9 @@ describe('checks of the SdI other libraries got wrong', () => {
   });
 
   // https://github.com/Truelite/python-a38/issues/27: a line at 0% with its Natura, and a summary at
-  // 0% without one. 00429 is 00400 for the DatiRiepilogo (Elenco controlli SdI 2.0, p. 35); 00444:
+  // 0% without one. 00429 is 00400 for the DatiRiepilogo (Elenco controlli SdI 2.1, p. 35); 00444:
   // "tutti i valori di natura dell'operazione presenti nelle linee di dettaglio [...] devono essere
-  // presenti anche nei dati di riepilogo" (Allegato A 1.9.1, p. 118).
+  // presenti anche nei dati di riepilogo" (Allegato A 1.10, p. 121).
   test('a summary at 0% without the Natura of its line is 00429, and the line 00444', () => {
     const fattura = fpr12();
     const body = firstBody(fattura);
