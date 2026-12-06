@@ -1,0 +1,227 @@
+import { lstat, mkdir, rm, writeFile } from 'node:fs/promises';
+import { basename, dirname, join, resolve } from 'node:path';
+import {
+  type Allegati,
+  AttachmentError,
+  attachmentBytes,
+  type FatturaElettronica,
+  ParseError,
+  parse,
+} from '../../index.js';
+import { type ParsedArgs, UsageError } from '../args.js';
+import type { Command } from '../command.js';
+import { Exit, type ExitCode } from '../exit.js';
+import { type InputFile, readInput, STDIN } from '../input.js';
+import type { Io } from '../io.js';
+
+export const extractCommand: Command = {
+  name: 'extract',
+  summary: "salva l'XML di un .p7m e gli allegati della fattura",
+  help: `Uso: fattura-elettronica-ts extract <file|-> [--dir <cartella>] [--force]
+
+Salva in una cartella l'XML di una fattura firmata .p7m (con il nome del file senza .p7m; da stdin
+fattura.xml) e gli allegati di tutti i body della fattura. Gli allegati compressi si salvano come
+sono, senza decomprimerli. Con - legge da stdin.
+
+I nomi degli allegati li sceglie chi emette la fattura: si tiene solo il nome finale, senza
+cartelle né caratteri non validi; un nome vuoto diventa allegato-N, un doppione nome-2.pdf.
+
+Opzioni:
+  --dir <cartella>  dove scrivere (creata se manca); di default la cartella corrente
+  --force           sovrascrive i file che esistono già
+  -h, --help        mostra questo aiuto
+
+Codici di uscita: 0 file scritti, o niente da estrarre; 2 file illeggibile, non FatturaPA, allegato
+non valido, file già esistente senza --force (allora non scrive nulla) o argomenti sbagliati.
+`,
+  options: {
+    dir: { type: 'string' },
+    force: { type: 'boolean' },
+  },
+  run: runExtract,
+};
+
+/** A file to write: its name in the folder and its content. */
+interface Extracted {
+  readonly name: string;
+  readonly bytes: Uint8Array;
+}
+
+/** Why nothing was written; the message, in Italian, goes to stderr. */
+class ExtractFailure extends Error {}
+
+async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
+  const [source, ...others] = args.positionals;
+  if (source === undefined) throw new UsageError('Indica il file da estrarre, o - per stdin.');
+  if (others.length > 0) throw new UsageError('extract estrae un file alla volta.');
+  const dir = typeof args.values.dir === 'string' ? args.values.dir : '';
+  try {
+    const files = await extracted(source, io);
+    if (files.length === 0) {
+      io.stdout.write(`Nessun file da estrarre in ${source}: né busta .p7m né allegati.\n`);
+      return Exit.ok;
+    }
+    const folder = resolve(io.cwd, dir);
+    await checkTargets(folder, files, args.values.force === true);
+    await createFolder(folder, dir);
+    for (const file of files) {
+      await write(folder, file, args.values.force === true);
+      io.stdout.write(`${join(dir, file.name)}\n`);
+    }
+    return Exit.ok;
+  } catch (error) {
+    if (!(error instanceof ExtractFailure)) throw error;
+    io.stderr.write(`${source}: ${error.message}\n`);
+    return Exit.unusable;
+  }
+}
+
+/** The files the input holds: the XML of a `.p7m`, then the attachments of every body. */
+async function extracted(source: string, io: Io): Promise<Extracted[]> {
+  const input = await readInput(source, io);
+  if (!input.ok) {
+    throw new ExtractFailure(`${input.error.message} (${input.error.code})`);
+  }
+  if (input.file.lenient) {
+    io.stderr.write(`${source}: busta .p7m malformata, letta in modo tollerante\n`);
+  }
+  const fattura = invoice(input.file);
+  const taken = new Set<string>();
+  const files: Extracted[] = [];
+  if (input.file.p7m) {
+    files.push({ name: unique(xmlName(source), taken), bytes: input.file.xml });
+  }
+  const allegati = fattura.FatturaElettronicaBody.flatMap((body) => body.Allegati ?? []);
+  for (const [index, allegato] of allegati.entries()) {
+    files.push({ name: unique(attachmentName(allegato, index), taken), bytes: bytesOf(allegato) });
+  }
+  return files;
+}
+
+function invoice(file: InputFile): FatturaElettronica {
+  try {
+    return parse(file.xml);
+  } catch (error) {
+    if (!(error instanceof ParseError)) throw error;
+    throw new ExtractFailure(`${error.message} (${error.code})`);
+  }
+}
+
+function bytesOf(allegato: Allegati): Uint8Array {
+  try {
+    return attachmentBytes(allegato);
+  } catch (error) {
+    if (!(error instanceof AttachmentError)) throw error;
+    throw new ExtractFailure(`${error.message} (${error.code})`);
+  }
+}
+
+/**
+ * The name of the XML of a `.p7m`: the file without `.p7m`, or with `.xml` added when the envelope
+ * was recognized by its content and the name has no `.p7m` (else it would be the file itself).
+ */
+function xmlName(source: string): string {
+  if (source === STDIN) return 'fattura.xml';
+  const name = safeName(basename(source)) ?? 'fattura';
+  const withoutP7m = name.replace(/\.p7m$/i, '');
+  if (withoutP7m === name) return `${name}.xml`;
+  return safeName(withoutP7m) ?? 'fattura.xml';
+}
+
+/**
+ * Checks before writing anything: a file that exists stops the run, unless `force`; a folder or
+ * anything but a file or a link always does.
+ */
+async function checkTargets(
+  folder: string,
+  files: readonly Extracted[],
+  force: boolean,
+): Promise<void> {
+  const existing: string[] = [];
+  const blocking: string[] = [];
+  for (const { name } of files) {
+    const stats = await lstat(join(folder, name)).catch((error: NodeJS.ErrnoException) => {
+      if (error.code === 'ENOENT' || error.code === 'ENOTDIR') return undefined;
+      throw new ExtractFailure(`Impossibile controllare ${name} (${error.code}).`);
+    });
+    if (stats === undefined) continue;
+    if (stats.isFile() || stats.isSymbolicLink()) existing.push(name);
+    else blocking.push(name);
+  }
+  if (blocking.length > 0) {
+    throw new ExtractFailure(
+      `Nella cartella c'è già qualcosa che non è un file, non scrivo nulla: ${blocking.join(', ')}.`,
+    );
+  }
+  if (existing.length > 0 && !force) {
+    throw new ExtractFailure(
+      `Questi file esistono già, non scrivo nulla (--force per sovrascriverli): ${existing.join(', ')}.`,
+    );
+  }
+}
+
+async function createFolder(folder: string, dir: string): Promise<void> {
+  try {
+    await mkdir(folder, { recursive: true });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    throw new ExtractFailure(
+      `Impossibile creare la cartella ${dir}${code === undefined ? '' : ` (${code})`}.`,
+    );
+  }
+}
+
+/**
+ * Writes a file, never outside `folder`. A file that exists (only with `force`) is removed first,
+ * so that a symbolic link is replaced rather than followed.
+ */
+async function write(folder: string, file: Extracted, force: boolean): Promise<void> {
+  const path = resolve(folder, file.name);
+  if (dirname(path) !== folder) {
+    throw new Error(`The name ${JSON.stringify(file.name)} is not a file of the folder.`);
+  }
+  try {
+    if (force) await rm(path, { force: true });
+    await writeFile(path, file.bytes, { flag: 'wx' });
+  } catch (error) {
+    const code = (error as NodeJS.ErrnoException).code;
+    throw new ExtractFailure(
+      `Impossibile scrivere ${file.name}${code === undefined ? '' : ` (${code})`}.`,
+    );
+  }
+}
+
+/** The name of the file of the `index`-th attachment (from 0) of the invoice. */
+function attachmentName(allegato: Allegati, index: number): string {
+  return safeName(allegato.NomeAttachment) ?? `allegato-${index + 1}`;
+}
+
+/**
+ * The name, or with `-2`, `-3`… before its extension if a file of the run already has it. Names
+ * are compared as macOS and Windows do (case apart, same Unicode form), so none overwrites another.
+ */
+function unique(name: string, taken: Set<string>): string {
+  const dot = name.lastIndexOf('.');
+  const [stem, extension] = dot > 0 ? [name.slice(0, dot), name.slice(dot)] : [name, ''];
+  let candidate = name;
+  for (let n = 2; taken.has(sameFile(candidate)); n++) candidate = `${stem}-${n}${extension}`;
+  taken.add(sameFile(candidate));
+  return candidate;
+}
+
+const sameFile = (name: string) => name.normalize('NFC').toLowerCase();
+
+/**
+ * A name that can only be a file inside the folder, from one that comes from whoever issued the
+ * invoice: its last segment after `/` or `\`, without control characters and those Windows
+ * forbids, nor spaces and dots at the ends (Windows drops trailing ones). `undefined` if nothing
+ * is left; a device name of Windows (`CON`, `nul.pdf`) gets a `_` in front.
+ */
+function safeName(name: string): string | undefined {
+  const last = name.split(/[/\\]/).at(-1) ?? '';
+  const clean = last.replace(/[\p{C}<>:"|?*]/gu, '').replace(/^\s+|[\s.]+$/gu, '');
+  if (clean === '') return undefined;
+  return WINDOWS_DEVICE.test(clean) ? `_${clean}` : clean;
+}
+
+const WINDOWS_DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;

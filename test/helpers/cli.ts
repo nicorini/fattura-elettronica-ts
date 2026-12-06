@@ -22,6 +22,8 @@ export interface CliSetup {
   /** Whether stdout is a terminal (default `false`, as in a pipe). */
   readonly isTTY?: boolean;
   readonly env?: Record<string, string | undefined>;
+  /** Prepares the current directory before the run, after `files`. */
+  readonly before?: (dir: string) => void;
 }
 
 export async function runCli(args: readonly string[], setup: CliSetup = {}): Promise<CliRun> {
@@ -30,6 +32,7 @@ export async function runCli(args: readonly string[], setup: CliSetup = {}): Pro
   for (const [name, content] of Object.entries(setup.files ?? {})) {
     writeFileSync(join(dir, name), content);
   }
+  setup.before?.(dir);
   let stdout = '';
   let stderr = '';
   const stdin = setup.stdin ?? new Uint8Array();

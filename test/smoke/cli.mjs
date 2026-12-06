@@ -3,7 +3,9 @@
 //
 //   node cli.mjs IT01234567890_FPR01.xml der.p7m
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import process from 'node:process';
 
 const [file, signed] = process.argv.slice(2);
@@ -50,4 +52,15 @@ for (const outcome of outcomes) {
 const missingRun = cli('validate', 'missing.xml');
 check(missingRun.status === 2, `a missing file exited with ${missingRun.status}`);
 
-console.log(`CLI ${version}: --version and validate ok`);
+// The XML of the signed example, written as the file name without .p7m; the example has no
+// attachments.
+const out = mkdtempSync(join(tmpdir(), 'fattura-smoke-'));
+const extractRun = cli('extract', signed, '--dir', out);
+const xml = join(out, signed.replace(/\.p7m$/, ''));
+check(extractRun.status === 0, `extract exited with ${extractRun.status}: ${extractRun.stderr}`);
+check(extractRun.stdout === `${xml}\n`, `extract printed ${extractRun.stdout}`);
+check(readFileSync(xml).equals(readFileSync(file)), 'extract did not write the XML of the .p7m');
+const againRun = cli('extract', signed, '--dir', out);
+check(againRun.status === 2, `extract over an existing file exited with ${againRun.status}`);
+
+console.log(`CLI ${version}: --version, validate and extract ok`);
