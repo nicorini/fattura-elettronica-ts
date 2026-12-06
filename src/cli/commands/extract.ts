@@ -74,22 +74,24 @@ async function runExtract(args: ParsedArgs, io: Io): Promise<ExitCode> {
  * The subfolder of each input: its name without `.p7m` and then `.xml`, or `fattura` from stdin,
  * with `-2`, `-3`… on doubles. It never takes the name of an input that is in `folder`.
  */
-function subfolders(sources: readonly string[], folder: string, io: Io): Map<string, string> {
+function subfolders(
+  sources: readonly string[],
+  folder: string,
+  io: Io,
+): [source: string, subfolder: string][] {
   const taken = new Set<string>();
   for (const source of sources) {
     const path = resolve(io.cwd, source);
     if (source !== STDIN && dirname(path) === folder) taken.add(fileKey(basename(path)));
   }
-  const result = new Map<string, string>();
-  for (const source of sources) {
-    if (!result.has(source)) result.set(source, unique(subfolderName(source), taken, 'folder'));
-  }
-  return result;
+  return sources.map((source) => [source, unique(subfolderName(source), taken, 'folder')]);
 }
 
 function subfolderName(source: string): string {
   if (source === STDIN) return 'fattura';
-  const name = basename(source).replace(/\.p7m$/i, '').replace(/\.xml$/i, '');
+  const name = basename(source)
+    .replace(/\.p7m$/i, '')
+    .replace(/\.xml$/i, '');
   return safeName(name) ?? 'fattura';
 }
 

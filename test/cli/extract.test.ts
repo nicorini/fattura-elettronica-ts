@@ -93,6 +93,66 @@ describe('extract, several invoices: each in its own subfolder', () => {
     expect(read(join(run.dir, 'out', 'uno'), 'Fattura.pdf')).toBe('pdf di uno');
     expect(read(join(run.dir, 'out', 'due'), 'Fattura.pdf')).toBe('pdf di due');
   });
+
+  test('a.xml and a.xml.p7m: the second subfolder gets -2', async () => {
+    const run = await runCli(['extract', 'a.xml', 'A.xml.p7m', '--dir', 'out'], {
+      files: {
+        'a.xml': withAttachments(['x.pdf', 'da a.xml']),
+        'A.xml.p7m': signed(text(withAttachments(['x.pdf', 'da A.xml.p7m']))),
+      },
+    });
+    expect(run).toMatchObject({
+      code: 0,
+      stdout: 'out/a/x.pdf\nout/A-2/A.xml\nout/A-2/x.pdf\n',
+    });
+    expect(read(run.dir, 'out/A-2/x.pdf')).toBe('da A.xml.p7m');
+  });
+
+  test('an unreadable file in the middle: reported, the others extracted, exit 2', async () => {
+    const run = await runCli(['extract', 'uno.xml', 'manca.xml', 'due.xml'], {
+      files: {
+        'uno.xml': withAttachments(['a.pdf', 'uno']),
+        'due.xml': withAttachments(['a.pdf', 'due']),
+      },
+    });
+    expect(run).toMatchObject({ code: 2, stdout: 'uno/a.pdf\ndue/a.pdf\n' });
+    expect(run.stderr).toContain('manca.xml: Il file non esiste');
+    expect(existsSync(join(run.dir, 'manca'))).toBe(false);
+  });
+
+  test('existing files in one subfolder stop only its invoice, exit 2', async () => {
+    const run = await runCli(['extract', 'uno.xml', 'due.xml'], {
+      files: {
+        'uno.xml': withAttachments(['a.pdf', 'nuovo uno'], ['b.pdf', 'b']),
+        'due.xml': withAttachments(['a.pdf', 'due']),
+      },
+      before: (dir) => {
+        mkdirSync(join(dir, 'uno'));
+        writeFileSync(join(dir, 'uno', 'a.pdf'), 'vecchio uno');
+      },
+    });
+    expect(run).toMatchObject({ code: 2, stdout: 'due/a.pdf\n' });
+    expect(run.stderr).toContain('uno.xml:');
+    expect(run.stderr).toContain('a.pdf');
+    expect(read(run.dir, 'uno/a.pdf')).toBe('vecchio uno');
+    expect(existsSync(join(run.dir, 'uno', 'b.pdf'))).toBe(false);
+  });
+
+  test('stdin among the files goes in the subfolder fattura', async () => {
+    const run = await runCli(['extract', 'fattura.xml', '-'], {
+      files: { 'fattura.xml': withAttachments(['a.pdf', 'dal file']) },
+      stdin: withAttachments(['a.pdf', 'da stdin']),
+    });
+    expect(run).toMatchObject({ code: 0, stdout: 'fattura/a.pdf\nfattura-2/a.pdf\n' });
+    expect(read(run.dir, 'fattura-2/a.pdf')).toBe('da stdin');
+  });
+
+  test('the same file twice: extracted twice, in fattura and fattura-2', async () => {
+    const run = await runCli(['extract', 'fattura.xml', 'fattura.xml'], {
+      files: { 'fattura.xml': withAttachments(['a.pdf', 'a']) },
+    });
+    expect(run).toMatchObject({ code: 0, stdout: 'fattura/a.pdf\nfattura-2/a.pdf\n' });
+  });
 });
 
 describe('extract, names of the attachments', () => {
