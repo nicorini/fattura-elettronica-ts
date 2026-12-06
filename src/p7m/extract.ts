@@ -1,5 +1,5 @@
-import { type BerElement, BerError, readElement } from './ber.js';
-import { P7mError } from './error.js';
+import { type BerElement, BerError, readElement, SEQUENCE } from './ber.js';
+import { malformed, notSignedData, P7mError, unreadableContent } from './error.js';
 import { envelopeBytes } from './text.js';
 
 /** What {@link extractP7m} returns. */
@@ -10,12 +10,13 @@ export interface P7mResult {
   readonly lenient: boolean;
 }
 
-// Tags of X.690 and of the CMS structures (RFC 5652).
-const SEQUENCE = 0x30;
+const INTEGER = 0x02;
 const OBJECT_IDENTIFIER = 0x06;
 const OCTET_STRING = 0x04;
 const OCTET_STRING_CONSTRUCTED = 0x24;
-const EXPLICIT_0 = 0xa0;
+const SET = 0x31;
+const CONTEXT_0 = 0xa0;
+const CONTEXT_1 = 0xa1;
 
 // id-signedData, 1.2.840.113549.1.7.2, as DER contents.
 const SIGNED_DATA = [0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02];
@@ -25,7 +26,8 @@ const MAX_ENVELOPES = 5;
 
 /**
  * Extracts the XML of an invoice from its signed envelope (`.p7m`, CAdES or PKCS#7). It doesn't
- * verify the signature nor read the signer.
+ * verify the signature nor read the signer: an altered file whose structure is still valid gives
+ * its XML, and only verifying the signature would notice the change.
  *
  * The file goes in as it arrives: bytes in DER or in BER, or text in base64 (on one line or in
  * lines, encoded up to 3 times) or PEM, as a string or as bytes. Nested envelopes, one signature
@@ -50,7 +52,7 @@ export function extractP7m(input: Uint8Array | string): P7mResult {
   for (let envelopes = 1; ; envelopes++) {
     const envelope = readEnvelope(content);
     lenient ||= envelope.lenient;
-    content = signedContent(envelope.contentInfo);
+    content = signedContent(envelope.contentInfo, envelope.lenient);
     if (!startsWithSignedData(content)) {
       return { xml: lenient ? untilRootEnd(content) : content, lenient };
     }
@@ -118,10 +120,10 @@ function isSpace(byte: number | undefined): boolean {
  */
 function startsWithSignedData(bytes: Uint8Array): boolean {
   if (bytes[0] !== SEQUENCE || bytes.length < 2) return false;
-  const length = bytes[1] as number;
+  const lengthByte = bytes[1] as number;
   // Short definite length (one byte), indefinite (0x80), or long (0x8n and n bytes).
   let at = 2;
-  if (length > 0x80) at += length & 0x7f;
+  if (lengthByte > 0x80) at += lengthByte & 0x7f;
   return (
     bytes[at] === OBJECT_IDENTIFIER &&
     bytes[at + 1] === SIGNED_DATA.length &&
@@ -130,42 +132,75 @@ function startsWithSignedData(bytes: Uint8Array): boolean {
 }
 
 /**
- * The eContent of a ContentInfo that holds a SignedData:
+ * The eContent of a ContentInfo that holds a SignedData (RFC 5652):
  *
  *   ContentInfo ::= SEQUENCE { contentType OID, [0] EXPLICIT SignedData }
- *   SignedData ::= SEQUENCE { version, digestAlgorithms, encapContentInfo, ... }
+ *   SignedData ::= SEQUENCE { version INTEGER, digestAlgorithms SET, encapContentInfo,
+ *                             [0] certificates OPTIONAL, [1] crls OPTIONAL, signerInfos SET }
  *   encapContentInfo ::= SEQUENCE { eContentType OID, [0] EXPLICIT OCTET STRING OPTIONAL }
+ *
+ * The reader accepts any elements inside a container, so a byte inserted in the structure can
+ * still read as valid BER: checking the shape of SignedData is what refuses it. Certificates and
+ * signerInfos are checked only by their tag: what is inside them matters only to verifying the
+ * signature, which the library doesn't do, and only that verification can notice it changed.
  */
-function signedContent(contentInfo: BerElement): Uint8Array {
+function signedContent(contentInfo: BerElement, lenient: boolean): Uint8Array {
   const [contentType, content] = contentInfo.children;
   if (
     contentInfo.tag !== SEQUENCE ||
     contentType?.tag !== OBJECT_IDENTIFIER ||
     !sameBytes(contentType.value, SIGNED_DATA)
   ) {
-    throw malformed('Il file non è una busta firmata .p7m (CMS SignedData).');
+    throw notSignedData();
   }
-  const signedData = only(content, EXPLICIT_0);
-  const encapContentInfo = signedData?.tag === SEQUENCE ? signedData.children[2] : undefined;
-  const [eContentType, eContent] = encapContentInfo?.children ?? [];
-  if (encapContentInfo?.tag !== SEQUENCE || eContentType?.tag !== OBJECT_IDENTIFIER) {
+  const encapContentInfo = encapsulatedContent(soleChild(content, CONTEXT_0), lenient);
+  if (encapContentInfo === undefined) {
     throw malformed('La busta .p7m non ha la struttura di una firma CMS SignedData.');
   }
+  const [, eContent] = encapContentInfo.children;
   if (eContent === undefined) {
     throw new P7mError(
       'p7m.detached',
       "La busta .p7m contiene solo la firma (firma staccata): l'XML firmato non c'è, viaggia in un altro file.",
     );
   }
-  const octets = only(eContent, EXPLICIT_0);
-  if (octets === undefined) {
-    throw malformed('Il contenuto firmato della busta .p7m non è leggibile.');
-  }
+  const octets = soleChild(eContent, CONTEXT_0);
+  if (octets === undefined) throw unreadableContent();
   return concatenate(octets);
 }
 
-/** The only child of `element`, if it has tag `tag` and exactly one child. */
-function only(element: BerElement | undefined, tag: number): BerElement | undefined {
+// What may follow encapContentInfo, in this order: certificates, crls, signerInfos.
+const AFTER_CONTENT = [CONTEXT_0, CONTEXT_1, SET];
+
+/**
+ * The encapContentInfo of `signedData`, if it has the shape of a SignedData. A tolerantly read
+ * envelope may stop early: in the Enel case what follows the content falls inside its last piece.
+ */
+function encapsulatedContent(
+  signedData: BerElement | undefined,
+  lenient: boolean,
+): BerElement | undefined {
+  if (signedData?.tag !== SEQUENCE) return undefined;
+  const [version, digestAlgorithms, encapContentInfo, ...rest] = signedData.children;
+  if (
+    version?.tag !== INTEGER ||
+    digestAlgorithms?.tag !== SET ||
+    encapContentInfo?.tag !== SEQUENCE ||
+    encapContentInfo.children[0]?.tag !== OBJECT_IDENTIFIER ||
+    encapContentInfo.children.length > 2
+  ) {
+    return undefined;
+  }
+  let next = 0;
+  for (const child of rest) {
+    const found = AFTER_CONTENT.indexOf(child.tag, next);
+    if (found < 0) return undefined;
+    next = found + 1;
+  }
+  return lenient || next === AFTER_CONTENT.length ? encapContentInfo : undefined;
+}
+
+function soleChild(element: BerElement | undefined, tag: number): BerElement | undefined {
   return element?.tag === tag && element.children.length === 1 ? element.children[0] : undefined;
 }
 
@@ -178,7 +213,7 @@ function concatenate(octets: BerElement): Uint8Array {
   const collect = (element: BerElement): void => {
     if (element.tag === OCTET_STRING) pieces.push(element.value);
     else if (element.tag === OCTET_STRING_CONSTRUCTED) element.children.forEach(collect);
-    else throw malformed('Il contenuto firmato della busta .p7m non è leggibile.');
+    else throw unreadableContent();
   };
   collect(octets);
   const xml = new Uint8Array(pieces.reduce((sum, piece) => sum + piece.length, 0));
@@ -192,8 +227,4 @@ function concatenate(octets: BerElement): Uint8Array {
 
 function sameBytes(bytes: Uint8Array, expected: readonly number[]): boolean {
   return bytes.length === expected.length && expected.every((byte, i) => bytes[i] === byte);
-}
-
-function malformed(message: string): P7mError {
-  return new P7mError('p7m.malformed', message);
 }

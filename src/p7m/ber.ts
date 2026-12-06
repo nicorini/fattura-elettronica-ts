@@ -17,6 +17,7 @@ export interface BerElement {
 /** The structure is not valid BER. */
 export class BerError extends Error {}
 
+export const SEQUENCE = 0x30;
 const CONSTRUCTED = 0x20;
 
 // An envelope goes about 12 deep; deeper is a file built to exhaust the stack.
@@ -31,74 +32,70 @@ const MAX_DEPTH = 64;
  * ends before the file, nothing is forgiven: a byte inserted there stays an error.
  */
 export function readElement(bytes: Uint8Array, lenient = false): BerElement {
-  return read(bytes, 0, bytes.length, lenient, 1).element;
-}
+  /** The element at `at`, which must end by `limit`, and where it ends. */
+  function read(at: number, limit: number, depth: number): { element: BerElement; end: number } {
+    if (depth > MAX_DEPTH) throw new BerError('nested too deep');
+    if (at >= limit) throw new BerError('element missing');
+    const tag = bytes[at++] as number;
+    // Tag 0 is reserved for the end-of-contents of an indefinite length.
+    if (tag === 0) throw new BerError('end-of-contents out of place');
+    // High tag numbers (0x1f) go on in the next bytes, the last one with bit 8 off.
+    if ((tag & 0x1f) === 0x1f) {
+      while (at < limit && (bytes[at] as number) & 0x80) at++;
+      at++;
+    }
+    if (at >= limit) throw new BerError('length missing');
+    const lengthByte = bytes[at++] as number;
+    const constructed = (tag & CONSTRUCTED) !== 0;
 
-/** The element at `at`, which must end by `limit`, and where it ends. */
-function read(
-  bytes: Uint8Array,
-  at: number,
-  limit: number,
-  lenient: boolean,
-  depth: number,
-): { element: BerElement; end: number } {
-  if (depth > MAX_DEPTH) throw new BerError('nested too deep');
-  if (at >= limit) throw new BerError('element missing');
-  const tag = bytes[at++] as number;
-  // Tag 0 is reserved for the end-of-contents of an indefinite length.
-  if (tag === 0) throw new BerError('end-of-contents out of place');
-  // High tag numbers (0x1f) go on in the next bytes, the last one with bit 8 off.
-  if ((tag & 0x1f) === 0x1f) {
-    while (at < limit && (bytes[at] as number) & 0x80) at++;
-    at++;
-  }
-  if (at >= limit) throw new BerError('length missing');
-  const first = bytes[at++] as number;
-  const constructed = (tag & CONSTRUCTED) !== 0;
+    if (lengthByte === 0x80) {
+      if (!constructed) throw new BerError('indefinite length on a primitive');
+      const children: BerElement[] = [];
+      for (;;) {
+        if (at + 1 < limit && bytes[at] === 0 && bytes[at + 1] === 0) {
+          return { element: { tag, value: EMPTY, children }, end: at + 2 };
+        }
+        // Tolerant: the end of the file, or a damaged end-of-contents in its last two bytes.
+        if (lenient && limit === bytes.length && at + 2 >= limit) {
+          return { element: { tag, value: EMPTY, children }, end: limit };
+        }
+        const child = read(at, limit, depth + 1);
+        children.push(child.element);
+        at = child.end;
+      }
+    }
 
-  if (first === 0x80) {
-    if (!constructed) throw new BerError('indefinite length on a primitive');
+    let length = lengthByte;
+    if (lengthByte & 0x80) {
+      const count = lengthByte & 0x7f;
+      // Four bytes are already 4 GB: more is never a real file, and 0xff is reserved.
+      if (count > 4) throw new BerError('length too long');
+      length = 0;
+      for (let i = 0; i < count; i++) {
+        if (at >= limit) throw new BerError('length missing');
+        length = length * 256 + (bytes[at++] as number);
+      }
+    }
+    let end = at + length;
+    if (end > limit) {
+      // Tolerant: a length past the end of the file ends with the file.
+      if (!lenient || limit !== bytes.length) throw new BerError('length beyond the container');
+      end = limit;
+    }
+    if (!constructed) {
+      return { element: { tag, value: bytes.subarray(at, end), children: [] }, end };
+    }
+
     const children: BerElement[] = [];
-    for (;;) {
-      if (at + 1 < limit && bytes[at] === 0 && bytes[at + 1] === 0) {
-        return { element: { tag, value: EMPTY, children }, end: at + 2 };
-      }
-      // Tolerant: the end of the file, or a damaged end-of-contents in its last two bytes.
-      if (lenient && limit === bytes.length && at + 2 >= limit) {
-        return { element: { tag, value: EMPTY, children }, end: limit };
-      }
-      const child = read(bytes, at, limit, lenient, depth + 1);
+    while (at < end) {
+      const child = read(at, end, depth + 1);
       children.push(child.element);
       at = child.end;
     }
+    return { element: { tag, value: EMPTY, children }, end };
   }
 
-  let length = first;
-  if (first & 0x80) {
-    const count = first & 0x7f;
-    // Four bytes are already 4 GB: more is never a real file, and 0xff is reserved.
-    if (count > 4) throw new BerError('length too long');
-    length = 0;
-    for (let i = 0; i < count; i++) {
-      if (at >= limit) throw new BerError('length missing');
-      length = length * 256 + (bytes[at++] as number);
-    }
-  }
-  let end = at + length;
-  if (end > limit) {
-    // Tolerant: a length past the end of the file ends with the file.
-    if (!lenient || limit !== bytes.length) throw new BerError('length beyond the container');
-    end = limit;
-  }
-  if (!constructed) return { element: { tag, value: bytes.subarray(at, end), children: [] }, end };
-
-  const children: BerElement[] = [];
-  while (at < end) {
-    const child = read(bytes, at, end, lenient, depth + 1);
-    children.push(child.element);
-    at = child.end;
-  }
-  return { element: { tag, value: EMPTY, children }, end };
+  return read(0, bytes.length, 1).element;
 }
 
 const EMPTY = new Uint8Array(0);

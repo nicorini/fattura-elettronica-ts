@@ -3,10 +3,12 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { parse } from '../src/index.js';
-import { extractP7m, P7mError } from '../src/p7m/index.js';
+import { extractP7m, P7mError, type P7mResult } from '../src/p7m/index.js';
 import { officialBytes } from './helpers/fixtures.js';
 
 const xml = officialBytes('IT01234567890_FPR01');
+
+const malformed = { name: 'P7mError', code: 'p7m.malformed' };
 
 function fixture(name: string): Uint8Array {
   return readFileSync(new URL(`fixtures/p7m/${name}`, import.meta.url));
@@ -60,26 +62,29 @@ function der(tag: number, ...contents: Uint8Array[]): Uint8Array {
   return Buffer.concat([new Uint8Array(header), value]);
 }
 
+/** The OID 1.2.840.113549.1.7.`last`: 1 is data, 2 is signedData. */
 const oid = (last: number): Uint8Array =>
   new Uint8Array([0x06, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, last]);
 
 /**
- * `content` in one more envelope: a SignedData without signers, which extractP7m doesn't read.
+ * An envelope around `eContent`, with no signers, which extractP7m doesn't read:
  *   ContentInfo { signedData, [0] SignedData { version 1, digestAlgorithms {},
- *                 encapContentInfo { data, [0] OCTET STRING content } } }
+ *                 encapContentInfo { data, [0] eContent }, signerInfos {} } }
  */
-function wrap(content: Uint8Array): Uint8Array {
-  const encapContentInfo = der(0x30, oid(1), der(0xa0, der(0x04, content)));
-  const signedData = der(0x30, new Uint8Array([0x02, 1, 1]), der(0x31), encapContentInfo);
+function envelope(eContent: Uint8Array): Uint8Array {
+  const encapContentInfo = der(0x30, oid(1), der(0xa0, eContent));
+  const version = new Uint8Array([0x02, 1, 1]);
+  const signedData = der(0x30, version, der(0x31), encapContentInfo, der(0x31));
   return der(0x30, oid(2), der(0xa0, signedData));
 }
+
+/** `content` in one more envelope. */
+const wrap = (content: Uint8Array): Uint8Array => envelope(der(0x04, content));
 
 const base64 = (bytes: Uint8Array): Uint8Array =>
   Buffer.from(Buffer.from(bytes).toString('base64'));
 
 describe('extractP7m stops at its limits', () => {
-  const malformed = { name: 'P7mError', code: 'p7m.malformed' };
-
   test('opens 5 nested envelopes, refuses 6', () => {
     const five = wrap(wrap(fixture('nested-3.p7m')));
     expect(extractP7m(five).xml).toEqual(new Uint8Array(xml));
@@ -105,10 +110,7 @@ describe('extractP7m stops at its limits', () => {
     for (let at = 0; at < head.length; at += 2) head.set([0x24, 0x80], at);
     // 100 constructed OCTET STRING of indefinite length, one inside the other, closed properly.
     const eContent = Buffer.concat([head, piece, new Uint8Array(200)]);
-    const encapContentInfo = der(0x30, oid(1), der(0xa0, eContent));
-    const signedData = der(0x30, new Uint8Array([0x02, 1, 1]), der(0x31), encapContentInfo);
-    const envelope = der(0x30, oid(2), der(0xa0, signedData));
-    expect(() => extractP7m(envelope)).toThrow(expect.objectContaining(malformed));
+    expect(() => extractP7m(envelope(eContent))).toThrow(expect.objectContaining(malformed));
   });
 
   test.each([
@@ -138,8 +140,6 @@ describe('extractP7m stops at its limits', () => {
 });
 
 describe('extractP7m refuses what is not an envelope with the XML', () => {
-  const malformed = { name: 'P7mError', code: 'p7m.malformed' };
-
   test('an empty file', () => {
     expect(() => extractP7m(new Uint8Array())).toThrow(
       expect.objectContaining({ ...malformed, message: 'Il file è vuoto.' }),
@@ -154,7 +154,7 @@ describe('extractP7m refuses what is not an envelope with the XML', () => {
 
   test('a structure other than SignedData: a ContentInfo of plain data', () => {
     // ContentInfo { id-data 1.2.840.113549.1.7.1, [0] OCTET STRING "<a/>" }
-    const data = [0x06, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x01];
+    const data = oid(1);
     const content = [0xa0, 6, 0x04, 4, ...new TextEncoder().encode('<a/>')];
     const file = new Uint8Array([0x30, data.length + content.length, ...data, ...content]);
     expect(() => extractP7m(file)).toThrow(expect.objectContaining(malformed));
@@ -162,8 +162,7 @@ describe('extractP7m refuses what is not an envelope with the XML', () => {
 
   test('an envelope altered by a byte inserted in its structure', () => {
     const der = fixture('der.p7m');
-    const half = der.length >> 1;
-    const altered = new Uint8Array([...der.subarray(0, half), 0x00, ...der.subarray(half)]);
+    const altered = insertByte(der, der.length >> 1);
     expect(() => extractP7m(altered)).toThrow(expect.objectContaining(malformed));
   });
 
@@ -175,12 +174,8 @@ describe('extractP7m refuses what is not an envelope with the XML', () => {
     const accepted: string[] = [];
     for (const byte of [0x00, 0x30, 0xff]) {
       for (let at = 0; at < der.length - 100; at++) {
-        const altered = new Uint8Array(der.length + 1);
-        altered.set(der.subarray(0, at));
-        altered[at] = byte;
-        altered.set(der.subarray(at), at + 1);
         try {
-          extractP7m(altered);
+          extractP7m(insertByte(der, at, byte));
           accepted.push(`${byte} at ${at}`);
         } catch (error) {
           expect(error).toMatchObject(malformed);
@@ -198,8 +193,44 @@ describe('extractP7m refuses what is not an envelope with the XML', () => {
     const ber = fixture('ber-1000.p7m');
     // The first piece header (04 82 03 e8) follows `[0]` and the OCTET STRING, both indefinite.
     const at = indexOf(ber, [0xa0, 0x80, 0x24, 0x80]) + 4 + fromContent;
-    const altered = new Uint8Array([...ber.subarray(0, at), 0x00, ...ber.subarray(at)]);
-    expect(() => extractP7m(altered)).toThrow(expect.objectContaining(malformed));
+    expect(() => extractP7m(insertByte(ber, at))).toThrow(expect.objectContaining(malformed));
+  });
+
+  // Only the part of SignedData up to the certificates: certificates and SignerInfo are not read,
+  // so a byte inserted inside them can pass (only verifying the signature would notice it).
+  test('a BER envelope with a byte inserted anywhere before its certificates', () => {
+    const ber = fixture('ber-1000.p7m');
+    const certificates = indexOf(ber, [0x00, 0x00, 0xa0, 0x82]) + 2;
+    // A byte in the length of a piece of content makes it run to the end of the file: the Enel
+    // case, read by the tolerant pass, whose XML parse then refuses.
+    const pieceLengths = new Set<number>();
+    let piece = indexOf(ber, [0xa0, 0x80, 0x24, 0x80]) + 4;
+    // Each piece starts with 04 82 and two bytes of length: the byte goes in among them.
+    while (ber[piece] === 0x04 && ber[piece + 1] === 0x82) {
+      for (const offset of [1, 2, 3]) pieceLengths.add(piece + offset);
+      piece += 4 + (ber[piece + 2] as number) * 256 + (ber[piece + 3] as number);
+    }
+    expect(pieceLengths.size).toBe(5 * 3);
+    const strict: string[] = [];
+    const lenientOutsidePieceLengths: string[] = [];
+    for (const byte of [0x00, 0x04, 0x30, 0x80, 0xff]) {
+      for (let at = 0; at <= certificates; at++) {
+        let result: P7mResult;
+        try {
+          result = extractP7m(insertByte(ber, at, byte));
+        } catch (error) {
+          expect(error).toMatchObject(malformed);
+          continue;
+        }
+        if (!result.lenient) strict.push(`${byte} at ${at}`);
+        else if (!pieceLengths.has(at)) lenientOutsidePieceLengths.push(`${byte} at ${at}`);
+        else expect(() => parse(result.xml)).toThrow();
+      }
+    }
+    expect({ strict, lenientOutsidePieceLengths }).toEqual({
+      strict: [],
+      lenientOutsidePieceLengths: [],
+    });
   });
 
   test('a detached signature, without the signed XML', () => {
@@ -280,15 +311,13 @@ describe('extractP7m reads a malformed but readable envelope, with lenient: true
  * piece of content that runs to the end of the file, no end-of-contents.
  */
 function enelEnvelope(content: readonly number[]): Uint8Array {
-  const signedData = [0x06, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x02];
-  const data = [0x06, 9, 0x2a, 0x86, 0x48, 0x86, 0xf7, 0x0d, 0x01, 0x07, 0x01];
   const piece = [0x04, 0x82, content.length >> 8, content.length & 0xff, ...content];
   const version = [0x02, 1, 1];
   const digestAlgorithms = [0x31, 0];
   return new Uint8Array([
-    ...[0x30, 0x80, ...signedData, 0xa0, 0x80],
+    ...[0x30, 0x80, ...oid(2), 0xa0, 0x80],
     ...[0x30, 0x80, ...version, ...digestAlgorithms],
-    ...[0x30, 0x80, ...data, 0xa0, 0x80, 0x24, 0x80, ...piece],
+    ...[0x30, 0x80, ...oid(1), 0xa0, 0x80, 0x24, 0x80, ...piece],
   ]);
 }
 
@@ -316,6 +345,15 @@ function enel(ber: Uint8Array): Uint8Array {
   const rest = body.subarray(lastContents);
   const header = [0x04, 0x82, rest.length >> 8, rest.length & 0xff];
   return new Uint8Array([...body.subarray(0, lastPiece), ...header, ...rest]);
+}
+
+/** `bytes` with `byte` inserted at `at`. */
+function insertByte(bytes: Uint8Array, at: number, byte = 0x00): Uint8Array {
+  const altered = new Uint8Array(bytes.length + 1);
+  altered.set(bytes.subarray(0, at));
+  altered[at] = byte;
+  altered.set(bytes.subarray(at), at + 1);
+  return altered;
 }
 
 function indexOf(bytes: Uint8Array, pattern: readonly number[]): number {

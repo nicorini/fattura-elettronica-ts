@@ -1,11 +1,8 @@
 // The input of extractP7m as DER or BER bytes. Envelopes also arrive as text: base64 (on one line
 // or in lines, LF or CRLF) from APIs, emails and the cassetto fiscale, sometimes encoded twice,
 // or PEM with text around it.
-import { P7mError } from './error.js';
-
-// A DER or BER envelope starts with the SEQUENCE of its ContentInfo; no base64 text does
-// (`0` is 0x30, but base64 of an envelope starts with `M`, and of base64 with `T`).
-const SEQUENCE = 0x30;
+import { SEQUENCE } from './ber.js';
+import { malformed, notSignedData, type P7mError } from './error.js';
 
 // Real files are encoded twice at most: a third decoding is margin, and the limit stops a file
 // built to keep the decoder busy.
@@ -14,16 +11,28 @@ const MAX_DECODINGS = 3;
 /** The envelope in `input`: the bytes themselves, or the bytes the text encodes. */
 export function envelopeBytes(input: Uint8Array | string): Uint8Array {
   if (input.length === 0) throw malformed('Il file è vuoto.');
-  if (typeof input !== 'string' && input[0] === SEQUENCE) return input;
-  let text = typeof input === 'string' ? input : asciiText(input);
-  if (text === undefined || (!PEM_BEGIN.test(text) && isXml(text))) throw notAnEnvelope(input);
+  if (typeof input === 'string') return decodeText(input);
+  // A DER or BER envelope starts with the SEQUENCE of its ContentInfo; no base64 text does
+  // (`0` is 0x30, but base64 of an envelope starts with `M`, and of base64 with `T`).
+  if (input[0] === SEQUENCE) return input;
+  const text = asciiText(input);
+  if (text !== undefined) return decodeText(text);
+  // Neither an envelope nor text: read as Latin-1 only to tell an XML, whose BOM is not ASCII.
+  throw isXml(String.fromCharCode(...input.subarray(0, 100))) ? xmlNotEnvelope() : notSignedData();
+}
+
+/** The envelope encoded in `input`, base64 or PEM, up to {@link MAX_DECODINGS} times. */
+function decodeText(input: string): Uint8Array {
+  if (!PEM_BEGIN.test(input) && isXml(input)) throw xmlNotEnvelope();
+  let text = input;
   for (let decodings = 1; ; decodings++) {
     const bytes = decodeBase64(pemBody(text).replace(/\s+/g, ''));
     if (bytes[0] === SEQUENCE) return bytes;
-    text = asciiText(bytes);
-    if (text === undefined) {
+    const decoded = asciiText(bytes);
+    if (decoded === undefined) {
       throw malformed('Il testo decodificato dal base64 non è una busta firmata .p7m.');
     }
+    text = decoded;
     if (decodings === MAX_DECODINGS) {
       throw malformed(`La busta .p7m è codificata in base64 più di ${MAX_DECODINGS} volte.`);
     }
@@ -54,7 +63,7 @@ function asciiText(bytes: Uint8Array): string | undefined {
   return text;
 }
 
-/** Value of a base64 character (RFC 4648 §4: `A`–`Z`, `a`–`z`, `0`–`9`, `+`, `/`), else -1. */
+// RFC 4648 §4: `A`–`Z`, `a`–`z`, `0`–`9`, `+`, `/`; -1 for any other character.
 function base64Value(code: number): number {
   if (code >= 0x41 && code <= 0x5a) return code - 0x41;
   if (code >= 0x61 && code <= 0x7a) return code - 0x61 + 26;
@@ -88,23 +97,11 @@ function decodeBase64(text: string): Uint8Array {
   return bytes;
 }
 
-/** The error for an input that is neither an envelope nor text. */
-function notAnEnvelope(input: Uint8Array | string): P7mError {
-  const head =
-    typeof input === 'string'
-      ? input.slice(0, 100)
-      : String.fromCharCode(...input.subarray(0, 100));
-  if (isXml(head)) {
-    return malformed('Il file è un XML, non una busta .p7m: passalo direttamente a parse.');
-  }
-  return malformed('Il file non è una busta firmata .p7m (CMS SignedData).');
+function xmlNotEnvelope(): P7mError {
+  return malformed('Il file è un XML, non una busta .p7m: passalo direttamente a parse.');
 }
 
 /** Whether `text` starts like an XML document, after a BOM (as a char or as UTF-8 bytes). */
 function isXml(text: string): boolean {
   return /^(?:﻿|\xEF\xBB\xBF)?\s*</.test(text);
-}
-
-function malformed(message: string): P7mError {
-  return new P7mError('p7m.malformed', message);
 }
