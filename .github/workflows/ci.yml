@@ -74,15 +74,15 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm test
 
-  # The tarball as published, installed in an empty project and imported by Bun, Deno, headless
-  # Chromium and workerd.
+  # The tarball as published, installed in an empty project: its "bin" run by Node, the library
+  # imported by Bun, Deno, headless Chromium and workerd.
   smoke:
     name: Smoke (${{ matrix.runtime }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
       matrix:
-        runtime: [bun, deno, chromium, workerd]
+        runtime: [node, bun, deno, chromium, workerd]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -98,12 +98,16 @@ jobs:
         run: |
           pnpm pack --pack-destination "$RUNNER_TEMP"
           mkdir "$RUNNER_TEMP/consumer"
-          cp test/smoke/check.mjs test/smoke/smoke.mjs test/smoke/worker.mjs test/smoke/workerd.capnp \
-            test/fixtures/official/IT01234567890_FPR01.xml test/fixtures/p7m/der.p7m \
+          cp test/smoke/check.mjs test/smoke/cli.mjs test/smoke/smoke.mjs test/smoke/worker.mjs \
+            test/smoke/workerd.capnp test/fixtures/official/IT01234567890_FPR01.xml \
+            test/fixtures/p7m/der.p7m \
             "$RUNNER_TEMP/consumer/"
           cd "$RUNNER_TEMP/consumer"
           npm init -y
           npm install --no-audit --no-fund "$RUNNER_TEMP"/fattura-elettronica-ts-*.tgz
+      - if: matrix.runtime == 'node'
+        working-directory: ${{ runner.temp }}/consumer
+        run: node cli.mjs IT01234567890_FPR01.xml der.p7m
       - if: matrix.runtime == 'bun'
         uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
       - if: matrix.runtime == 'bun'

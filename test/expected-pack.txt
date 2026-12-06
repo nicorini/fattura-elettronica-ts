@@ -1,6 +1,7 @@
 LICENSE
 README.md
 dist/base64.js
+dist/cli.js
 dist/index.d.ts
 dist/index.js
 dist/p7m.d.ts

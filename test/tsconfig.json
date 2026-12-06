@@ -4,7 +4,9 @@
   "extends": "../tsconfig.json",
   "compilerOptions": {
     "types": ["node"],
-    "isolatedDeclarations": false
+    "isolatedDeclarations": false,
+    // The tests run the CLI, which reads its version from package.json.
+    "resolveJsonModule": true
   },
   "include": ["."]
 }
