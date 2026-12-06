@@ -2,19 +2,19 @@
 // respects it and one that breaks exactly that rule, with its source next to the test.
 //
 // Sources, as the comments name them (pages are the printed ones):
-// - Elenco controlli SdI 2.0: Elenco dei controlli effettuati sul file fattura del Sistema di
-//   Interscambio, versione 2.0 (31/01/2025),
-//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf
-// - Allegato A 1.9.1: Allegato A, Specifiche tecniche, versione 1.9.1 (31/03/2026),
-//   https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1
-// - Specifiche SdI 1.8.4: Specifiche tecniche del Sistema di Interscambio, versione 1.8.4
-//   (31/03/2026),
-//   https://www.fatturapa.gov.it/export/documenti/Specifiche-tecniche-relative-al-Sistema-di-Interscambio-versione-1.8.4.pdf
-// - Specifiche del formato 1.4: Specifiche tecniche operative del formato FatturaPA, versione 1.4
-//   (31/01/2025),
-//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf
+// - Elenco controlli SdI 2.1: Elenco dei controlli effettuati sul file fattura del Sistema di
+//   Interscambio, versione 2.1 (20/11/2026),
+//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf
+// - Allegato A 1.10: Allegato A, Specifiche tecniche, versione 1.10 (20/11/2026),
+//   https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_
+// - Specifiche SdI 1.8.5: Specifiche tecniche del Sistema di Interscambio, versione 1.8.5
+//   (20/11/2026),
+//   https://www.fatturapa.gov.it/export/documenti/Specifiche-tecniche-relative-al-Sistema-di-Interscambio-versione-1.8.5.pdf
+// - Specifiche del formato 1.5: Specifiche tecniche operative del formato FatturaPA, versione 1.5
+//   (20/11/2026),
+//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Specifiche_tecniche_del_formato_FatturaPA_V1.5.pdf
 // - Rappresentazione tabellare: Rappresentazione tabellare del tracciato fattura ordinaria,
-//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/RappresentazioneTabellareFattOrdinaria-1.pdf
+//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/RappresentazioneTabellareFattOrdinaria.pdf
 import { afterEach, describe, expect, test, vi } from 'vitest';
 import { BuildError, build, type FatturaElettronica, validate } from '../src/index.js';
 import { official } from './helpers/fixtures.js';
@@ -37,8 +37,8 @@ function problemsOf(fattura: FatturaElettronica, today?: string) {
 const error = (code: string, path: string) => ({ code: `sdi.${code}`, path, severity: 'error' });
 
 describe('00428: FormatoTrasmissione must match versione', () => {
-  // "IF (FormatoTrasm != versione) ERRORE (00428)" (Elenco controlli SdI 2.0, p. 34; also
-  // Allegato A 1.9.1, p. 117).
+  // "IF (FormatoTrasm != versione) ERRORE (00428)" (Elenco controlli SdI 2.1, p. 34; also
+  // Allegato A 1.10, p. 120).
   test('an FPR12 invoice with FormatoTrasmissione FPA12 is an error', () => {
     const fattura = fpr12();
     fattura.FatturaElettronicaHeader.DatiTrasmissione.FormatoTrasmissione = 'FPA12';
@@ -56,7 +56,7 @@ describe('00428: FormatoTrasmissione must match versione', () => {
         path: `${TRASMISSIONE}.FormatoTrasmissione`,
         message: expect.any(String),
         severity: 'error',
-        source: 'Elenco controlli SdI 2.0, p. 34',
+        source: 'Elenco controlli SdI 2.1, p. 34',
       },
     ]);
   });
@@ -65,7 +65,7 @@ describe('00428: FormatoTrasmissione must match versione', () => {
 describe('00427: the length of CodiceDestinatario must fit the format', () => {
   // "1.1.4 <CodiceDestinatario> di 7 caratteri a fronte di 1.1.3 <FormatoTrasmissione> con valore
   // "FPA12" o 1.1.4 <CodiceDestinatario> di 6 caratteri a fronte di 1.1.3 <FormatoTrasmissione>
-  // con valore "FPR12"" (Elenco controlli SdI 2.0, p. 33; also Allegato A 1.9.1, p. 117).
+  // con valore "FPR12"" (Elenco controlli SdI 2.1, p. 33; also Allegato A 1.10, p. 120).
   test('an FPA12 invoice with a code of 7 characters is an error', () => {
     const fattura = fpa12();
     fattura.FatturaElettronicaHeader.DatiTrasmissione.CodiceDestinatario = 'ABC1234';
@@ -97,8 +97,8 @@ function toSanMarino(): FatturaElettronica {
 describe('00313: XXXXXXX only for a foreign customer (FPR12)', () => {
   // With 'XXXXXXX' "il sistema controlla che il campo IdPaese del cessionario/committente
   // contenga un valore diverso da "IT": diversamente il file viene scartato con codice errore
-  // 00313" (Allegato A 1.9.1, p. 31); "1.4.1.1 <IdFiscaleIVA> deve essere valorizzato e 1.4.1.1.1
-  // <IdPaese> deve essere diverso da "IT"" (p. 121). Only in the Allegato A.
+  // 00313" (Allegato A 1.10, p. 34); "1.4.1.1 <IdFiscaleIVA> deve essere valorizzato e 1.4.1.1.1
+  // <IdPaese> deve essere diverso da "IT"" (p. 124). Only in the Allegato A.
   test('XXXXXXX to an Italian customer with only a codice fiscale is an error', () => {
     const fattura = fpr12();
     fattura.FatturaElettronicaHeader.DatiTrasmissione.CodiceDestinatario = 'XXXXXXX';
@@ -141,7 +141,7 @@ const PEC = `${TRASMISSIONE}.PECDestinatario`;
 describe('00330: no PEC of the SdI itself (FPR12)', () => {
   // "Non sono ammessi indirizzi PEC corrispondenti alle caselle di funzionamento del Sistema di
   // Interscambio (sdixx@pec.fatturapa.it); diversamente il file viene scartato con codice errore
-  // 00330" (Allegato A 1.9.1, p. 32; also p. 122). Only in the Allegato A.
+  // 00330" (Allegato A 1.10, p. 35; also p. 125). Only in the Allegato A.
   test('a mailbox sdi<number>@pec.fatturapa.it is an error', () => {
     expect(problemsOf(withPec(fpr12(), 'sdi01@pec.fatturapa.it'))).toEqual([error('00330', PEC)]);
   });
@@ -175,7 +175,7 @@ describe('00330: no PEC of the SdI itself (FPR12)', () => {
 describe('warn.pecDestinatario: the PEC only with 0000000 and never to the PA', () => {
   // PECDestinatario "viene valorizzato nei soli casi di destinatario diverso da Pubblica
   // Amministrazione [...]. Può essere valorizzato solo se il valore di CodiceDestinatario è uguale
-  // a '0000000'" (Specifiche del formato 1.4, p. 10). No SdI code: a warning.
+  // a '0000000'" (Specifiche del formato 1.5, p. 10). No SdI code: a warning.
   const warning = { code: 'warn.pecDestinatario', path: PEC, severity: 'warning' };
 
   test('a PEC with CodiceDestinatario other than 0000000 is a warning', () => {
@@ -197,8 +197,8 @@ describe('warn.pecDestinatario: the PEC only with 0000000 and never to the PA', 
 
 describe('00403: Data not after today', () => {
   // "IF (DataFattura > DataRicezione) ERRORE (00403)", with DataRicezione "data in cui il file è
-  // ricevuto dal Sistema di Interscambio" (Elenco controlli SdI 2.0, p. 11; also Allegato A 1.9.1,
-  // p. 115). Offline, the date of receipt is the option `today`, or today in Italy.
+  // ricevuto dal Sistema di Interscambio" (Elenco controlli SdI 2.1, p. 11; also Allegato A 1.10,
+  // p. 118). Offline, the date of receipt is the option `today`, or today in Italy.
   afterEach(() => {
     vi.useRealTimers();
   });
@@ -264,8 +264,8 @@ describe('00409: the same number twice in a batch', () => {
   // "IF ( NumeroFattura di Fn == NumeroFattura di F && AnnoFattura di Fn == AnnoFattura di F &&
   // TipoDocumento di Fn != "TD04" && TipoDocumento di F != "TD04" ) ERRORE (00409)", with
   // DataFattura in place of AnnoFattura when F has Art73 SI, and two TD04 compared with each
-  // other (Elenco controlli SdI 2.0, pp. 15-16; also Allegato A 1.9.1, p. 123, and Specifiche SdI
-  // 1.8.4, p. 33).
+  // other (Elenco controlli SdI 2.1, pp. 15-16; also Allegato A 1.10, p. 126, and Specifiche SdI
+  // 1.8.5, p. 33).
   test('two invoices with the same number in the same year are an error', () => {
     const fattura = withSecondBody(fpr12(), { Data: '2025-03-01' });
     expect(problemsOf(fattura)).toEqual([error('00409', NUMERO_SECONDO)]);
@@ -301,7 +301,7 @@ describe('00409: the same number twice in a batch', () => {
 
 describe('00417: the customer needs a P.IVA or a codice fiscale', () => {
   // "IF ( non esiste IdFiscaleIVA && non esiste CodiceFiscale ) ERRORE (00417)" (Elenco controlli
-  // SdI 2.0, p. 20; also Allegato A 1.9.1, pp. 37, 115). The case of php-fatturapa#106: valid for
+  // SdI 2.0, p. 20; also Allegato A 1.10, pp. 40, 118). The case of php-fatturapa#106: valid for
   // the XSD, refused by the SdI.
   test('a customer with neither is an error', () => {
     const fattura = fpr12();
@@ -322,7 +322,7 @@ describe('00418: Data not before the date of the linked invoice', () => {
   // "IF ( TipoDoc == "TD04" ) IF ( DataNC < DataFattColl ) ERRORE (00418)" (Elenco controlli
   // SdI 2.0, p. 21). For every type the date of the linked invoice "Non può essere mai successiva
   // alla data del documento in oggetto; in caso contrario il file viene scartato con codice errore
-  // 00418" (Allegato A 1.9.1, p. 46). Common part (TD04) an error, the rest a warning.
+  // 00418" (Allegato A 1.10, p. 49). Common part (TD04) an error, the rest a warning.
   const COLLEGATA = 'FatturaElettronicaBody[0].DatiGenerali.DatiFattureCollegate[0].Data';
 
   function linkedTo(tipo: 'TD01' | 'TD04', data: string): FatturaElettronica {
@@ -351,7 +351,7 @@ describe('00418: Data not before the date of the linked invoice', () => {
 
 describe('00425: Numero must contain a digit', () => {
   // "IF ( Numero non contiene ValoreNum ) ERRORE (00425)", ValoreNum "carattere numerico da 0 a 9"
-  // (Elenco controlli SdI 2.0, p. 32; also Allegato A 1.9.1, p. 117).
+  // (Elenco controlli SdI 2.1, p. 32; also Allegato A 1.10, p. 120).
   test('a number without digits is an error', () => {
     const fattura = fpr12();
     firstBody(fattura).DatiGenerali.DatiGeneraliDocumento.Numero = 'FT/A';
@@ -398,8 +398,8 @@ describe('00471: supplier and customer must differ for some types', () => {
   // "IF ( TipoDocumento == TD16 OR [...] TD17 OR [...] TD18 OR [...] TD19 OR [...] TD20 OR [...]
   // TD29 ) IF ( IDCedente == IDCessionarioIVA ) ERRORE (00471)"; "Nei casi in cui in fattura sia
   // presente il solo IDCessionarioCF per il cessionario, si risale all' IDCessionarioPIVA
-  // attraverso interrogazione di Anagrafe Tributaria" (Elenco controlli SdI 2.0, p. 40). The
-  // Allegato A 1.9.1, p. 119, lists also "TD01, TD02, TD03, TD06 [...] TD24, TD25, TD28": a
+  // attraverso interrogazione di Anagrafe Tributaria" (Elenco controlli SdI 2.1, p. 40). The
+  // Allegato A 1.10, p. 122, lists also "TD01, TD02, TD03, TD06 [...] TD24, TD25, TD28": a
   // warning for those.
   test.each(['TD16', 'TD20', 'TD29'] as const)('%s with the same P.IVA is an error', (tipo) => {
     expect(problemsOf(sameParty(tipo))).toEqual([error('00471', TIPO)]);
@@ -427,7 +427,7 @@ describe('00471: supplier and customer must differ for some types', () => {
 
 describe('00472: supplier and customer must be the same for TD21 and TD27', () => {
   // "IF ( TipoDocumento == TD21 ) IF ( IDCedente != IDCessionarioIVA ) ERRORE (00472)" (Elenco
-  // controlli SdI 2.0, p. 41). The Allegato A 1.9.1, p. 119: "i tipi documento TD21 e TD27 non
+  // controlli SdI 2.0, p. 41). The Allegato A 1.10, p. 122: "i tipi documento TD21 e TD27 non
   // ammettono l'indicazione in fattura di un cedente diverso dal cessionario": a warning for TD27.
   test('TD21 with two different P.IVA is an error', () => {
     expect(problemsOf(selfInvoice('TD21', 'IT'))).toEqual([error('00472', TIPO)]);
@@ -457,9 +457,9 @@ describe('00472: supplier and customer must be the same for TD21 and TD27', () =
 describe('00473: the country of the supplier must fit the type', () => {
   // "IF ( TipoDocumento == TD17 OR [...] TD18 OR [...] TD19 OR [...] TD28 ) IF ( IDPaeseCedente
   // == IT ) ERRORE (00473)" and "IF ( TipoDocumento == TD29 ) IF ( IDPaeseCedente != IT ) ERRORE
-  // (00473)" (Elenco controlli SdI 2.0, p. 42). "Nei casi di TD17 e TD19 è ammessa l'indicazione
+  // (00473)" (Elenco controlli SdI 2.1, p. 42). "Nei casi di TD17 e TD19 è ammessa l'indicazione
   // del valore 'OO' nell'elemento 1.2.1.1.1 <IdPaese> per operazioni effettuate da soggetti
-  // residenti in Livigno e Campione d'Italia" (Allegato A 1.9.1, p. 119).
+  // residenti in Livigno e Campione d'Italia" (Allegato A 1.10, p. 122).
   test.each(['TD17', 'TD18', 'TD19', 'TD28'] as const)(
     '%s from an Italian supplier is an error',
     (tipo) => {
@@ -481,9 +481,9 @@ describe('00473: the country of the supplier must fit the type', () => {
   });
 
   test.each(['TD18', 'TD28'] as const)('%s from OO is a warning', (tipo) => {
-    // The Elenco controlli (p. 42) and the Allegato A (p. 32: "Se vale IT, il sistema verifica che
+    // The Elenco controlli (p. 42) and the Allegato A (p. 35: "Se vale IT, il sistema verifica che
     // il TipoDocumento sia diverso da TD17, TD18, TD19 e TD28") check only IT. The Allegato A
-    // allows 'OO' only "Nei casi di TD17 e TD19" (p. 119), and the help desk of the SdI wrote that
+    // allows 'OO' only "Nei casi di TD17 e TD19" (p. 122), and the help desk of the SdI wrote that
     // "In tutti gli altri casi di utilizzo di 'OO' e tipo documento diverso da TD17 e TD19 i file
     // vengono scartati" (https://github.com/FatturaElettronica/FatturaElettronica.NET/issues/370):
     // a warning.
@@ -493,7 +493,7 @@ describe('00473: the country of the supplier must fit the type', () => {
         path: TIPO,
         message: expect.stringContaining('OO'),
         severity: 'warning',
-        source: 'Allegato A, Specifiche tecniche 1.9.1, p. 119',
+        source: 'Allegato A, Specifiche tecniche 1.10, p. 122',
       },
     ]);
   });
@@ -511,13 +511,13 @@ describe('00473: the country of the supplier must fit the type', () => {
 
   test('TD28 from a French supplier is valid', () => {
     // TD28 also for the invoice "con addebito dell'imposta in rivalsa dal fornitore non stabilito,
-    // ancorché identificato in Italia" (Allegato A 1.9.1, p. 110), with "<CedentePrestatore>: dati
-    // identificativi del C/P estero" (§3.2.4.2, p. 111,
-    // https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1;
+    // ancorché identificato in Italia" (Allegato A 1.10, p. 113), with "<CedentePrestatore>: dati
+    // identificativi del C/P estero" (§3.2.4.2, p. 114,
+    // https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_;
     // the same in the Guida alla compilazione 1.9, pp. 30-31,
     // https://www.agenziaentrate.gov.it/portale/documents/20143/451259/Guida_compilazione-FE-Esterometro-V1.9_2024-03-05.pdf/67fe4c2d-1174-e8de-f1ee-cea77b7f5203).
-    // 00473 checks only IT (Elenco controlli SdI 2.0, p. 42,
-    // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+    // 00473 checks only IT (Elenco controlli SdI 2.1, p. 42,
+    // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
     expect(problemsOf(selfInvoice('TD28', 'FR'))).toEqual([]);
   });
 
@@ -530,7 +530,7 @@ describe('00473: the country of the supplier must fit the type', () => {
 
 describe('00474: no line at zero rate in TD21', () => {
   // "IF (TipoDocumento == TD21) Per ogni BloccoDettaglioLinee IF ( AliquotaIVA == 0.00 ) ERRORE
-  // (00474)" (Elenco controlli SdI 2.0, p. 43; also Allegato A 1.9.1, p. 119).
+  // (00474)" (Elenco controlli SdI 2.1, p. 43; also Allegato A 1.10, p. 122).
   /** `fattura` with its only line at zero rate, nature N2.2, its totals and its stamp duty. */
   function atZeroRate(fattura: FatturaElettronica): FatturaElettronica {
     const body = firstBody(fattura);
@@ -570,7 +570,7 @@ describe('00474: no line at zero rate in TD21', () => {
 describe('00475: some types need the P.IVA of the customer', () => {
   // "IF ( TipoDocumento == TD16 OR [...] TD17 OR [...] TD18 OR [...] TD19 OR [...] TD20 OR [...]
   // TD22 OR [...] TD23 OR [...] TD28 OR [...] TD29) IF ( non esiste IDCessionarioPIVA ) ERRORE
-  // (00475)" (Elenco controlli SdI 2.0, p. 44; also Allegato A 1.9.1, pp. 37, 119).
+  // (00475)" (Elenco controlli SdI 2.1, p. 44; also Allegato A 1.10, pp. 40, 122).
   test.each(['TD16', 'TD22', 'TD29'] as const)(
     '%s to a customer without P.IVA is an error',
     (tipo) => {
@@ -590,8 +590,8 @@ describe('00475: some types need the P.IVA of the customer', () => {
 
 describe('00476: supplier and customer can not both be foreign', () => {
   // "IF ( IDPaeseCedente != IT && IDPaeseCessionario != IT ) ERRORE (00476)", both read from
-  // IdFiscaleIVA/IdPaese (Elenco controlli SdI 2.0, p. 45; also Allegato A 1.9.1, pp. 32, 37,
-  // 120).
+  // IdFiscaleIVA/IdPaese (Elenco controlli SdI 2.1, p. 45; also Allegato A 1.10, pp. 35, 40,
+  // 123).
   const PAESE_CLIENTE = `${CESSIONARIO}.IdFiscaleIVA.IdPaese`;
 
   test('a French supplier and a customer of San Marino are an error', () => {
@@ -617,7 +617,7 @@ describe('00476: supplier and customer can not both be foreign', () => {
 // P.IVA and codice fiscale. The SdI checks "la validità dei codici fiscali e delle partite IVA,
 // relative ai soggetti trasmittente, cedente/prestatore, rappresentante fiscale,
 // cessionario/committente, attraverso una verifica di presenza nell'anagrafe tributaria" (Elenco
-// controlli SdI 2.0, p. 7; also Specifiche SdI 1.8.4, p. 32, and Allegato A 1.9.1, pp. 31-38).
+// controlli SdI 2.0, p. 7; also Specifiche SdI 1.8.5, p. 32, and Allegato A 1.10, pp. 34-41).
 // Offline the library checks the part that rules out existence: the form
 // and the check character of DM Finanze 23/12/1976, art. 6 (omocodia), art. 7 (check letter of
 // the 16 characters), artt. 8-9 (11 digits and their check digit), as republished in GU n. 72
@@ -640,10 +640,10 @@ const CF_NUMERICO = '80012345676';
 const CF_NUMERICO_SBAGLIATO = '80012345677';
 
 describe('00300: IdTrasmittente is a codice fiscale', () => {
-  // "Codice 00300 1.1.1.2 <IdCodice> non valido" (Elenco controlli SdI 2.0, p. 7; also Allegato
-  // A 1.9.1, p. 31). IdCodice is the "numero di identificazione fiscale del trasmittente (per i
+  // "Codice 00300 1.1.1.2 <IdCodice> non valido" (Elenco controlli SdI 2.1, p. 7; also Allegato
+  // A 1.10, p. 34). IdCodice is the "numero di identificazione fiscale del trasmittente (per i
   // soggetti stabiliti nel territorio dello Stato Italiano corrisponde al Codice Fiscale [...])"
-  // (Specifiche del formato 1.4, p. 9): 11 digits or 16 characters.
+  // (Specifiche del formato 1.5, p. 9): 11 digits or 16 characters.
   const ID = `${TRASMISSIONE}.IdTrasmittente.IdCodice`;
 
   function sentBy(idCodice: string, idPaese = 'IT'): FatturaElettronica {
@@ -676,7 +676,7 @@ describe('00300: IdTrasmittente is a codice fiscale', () => {
 
   test('a foreign sender is not checked', () => {
     // "il controllo non è effettuato per gli identificativi fiscali assegnati da autorità estere"
-    // (Elenco controlli SdI 2.0, p. 7).
+    // (Elenco controlli SdI 2.1, p. 7).
     expect(problemsOf(sentBy('ABC', 'FR'))).toEqual([]);
   });
 });
@@ -689,8 +689,8 @@ const partiteIva: {
   readonly set: (fattura: FatturaElettronica, idCodice: string) => void;
 }[] = [
   {
-    // "Codice 00301 1.2.1.1.2 <IdCodice> non valido" (Elenco controlli SdI 2.0, p. 7; also
-    // Allegato A 1.9.1, p. 32).
+    // "Codice 00301 1.2.1.1.2 <IdCodice> non valido" (Elenco controlli SdI 2.1, p. 8; also
+    // Allegato A 1.10, p. 35).
     party: 'the supplier',
     code: '00301',
     path: 'FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.IdFiscaleIVA.IdCodice',
@@ -701,7 +701,7 @@ const partiteIva: {
   },
   {
     // "Codice 00303 1.3.1.1.2 <IdCodice> o 1.4.4.1.2 <IdCodice> non valido" (Elenco controlli
-    // SdI 2.0, p. 8; also Allegato A 1.9.1, p. 36).
+    // SdI 2.0, p. 8; also Allegato A 1.10, p. 39).
     party: 'the tax representative of the supplier',
     code: '00303',
     path: 'FatturaElettronicaHeader.RappresentanteFiscale.DatiAnagrafici.IdFiscaleIVA.IdCodice',
@@ -716,7 +716,7 @@ const partiteIva: {
   },
   {
     // "Codice 00303 1.3.1.1.2 <IdCodice> o 1.4.4.1.2 <IdCodice> non valido" (Elenco controlli
-    // SdI 2.0, p. 8; also Allegato A 1.9.1, p. 121).
+    // SdI 2.0, p. 8; also Allegato A 1.10, p. 124).
     party: 'the tax representative of the customer',
     code: '00303',
     path: 'FatturaElettronicaHeader.CessionarioCommittente.RappresentanteFiscale.IdFiscaleIVA.IdCodice',
@@ -728,8 +728,8 @@ const partiteIva: {
     },
   },
   {
-    // "Codice 00305 1.4.1.1.2 <IdCodice> non valido" (Elenco controlli SdI 2.0, p. 8; also
-    // Allegato A 1.9.1, pp. 37-38).
+    // "Codice 00305 1.4.1.1.2 <IdCodice> non valido" (Elenco controlli SdI 2.1, p. 8; also
+    // Allegato A 1.10, pp. 40-41).
     party: 'the customer',
     code: '00305',
     path: `${CESSIONARIO}.IdFiscaleIVA.IdCodice`,
@@ -744,7 +744,7 @@ const partiteIva: {
 
 describe.each(partiteIva)('$code: the P.IVA of $party', ({ code, path, set }) => {
   // A P.IVA is 11 digits with the check digit of art. 9: never a codice fiscale of 16, never with
-  // the prefix IT (Specifiche del formato 1.4, pp. 10, 14: the block holds "la partita IVA
+  // the prefix IT (Specifiche del formato 1.5, pp. 10, 14: the block holds "la partita IVA
   // italiana").
   const withPartitaIva = (idCodice: string) => {
     const fattura = fpr12();
@@ -777,8 +777,8 @@ const codiciFiscali: {
   readonly set: (fattura: FatturaElettronica, codiceFiscale: string) => void;
 }[] = [
   {
-    // "Codice 00302 1.2.1.2 <CodiceFiscale> non valido" (Elenco controlli SdI 2.0, p. 7; also
-    // Allegato A 1.9.1, p. 33, and Specifiche SdI 1.8.4, p. 32).
+    // "Codice 00302 1.2.1.2 <CodiceFiscale> non valido" (Elenco controlli SdI 2.1, p. 8; also
+    // Allegato A 1.10, p. 36, and Specifiche SdI 1.8.5, p. 32).
     party: 'the supplier',
     code: '00302',
     path: 'FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.CodiceFiscale',
@@ -788,8 +788,8 @@ const codiciFiscali: {
     },
   },
   {
-    // "Codice 00304 1.3.1.2 <CodiceFiscale> non valido" (Elenco controlli SdI 2.0, p. 8; also
-    // Allegato A 1.9.1, p. 36, and Specifiche SdI 1.8.4, p. 32).
+    // "Codice 00304 1.3.1.2 <CodiceFiscale> non valido" (Elenco controlli SdI 2.1, p. 8; also
+    // Allegato A 1.10, p. 39, and Specifiche SdI 1.8.5, p. 32).
     party: 'the tax representative of the supplier',
     code: '00304',
     path: 'FatturaElettronicaHeader.RappresentanteFiscale.DatiAnagrafici.CodiceFiscale',
@@ -804,8 +804,8 @@ const codiciFiscali: {
     },
   },
   {
-    // "Codice 00306 1.4.1.2 <CodiceFiscale> non valido" (Elenco controlli SdI 2.0, p. 8; also
-    // Allegato A 1.9.1, p. 38).
+    // "Codice 00306 1.4.1.2 <CodiceFiscale> non valido" (Elenco controlli SdI 2.1, p. 8; also
+    // Allegato A 1.10, p. 41).
     party: 'the customer',
     code: '00306',
     path: `${CESSIONARIO}.CodiceFiscale`,
@@ -850,7 +850,7 @@ describe.each(codiciFiscali)('$code: the codice fiscale of $party', ({ code, pat
 
 describe('00306 when the customer has also an IdFiscaleIVA', () => {
   // 00306 "vale solo se non è stato valorizzato rispettivamente l'elemento 1.4.1.1.2 <IdCodice>
-  // [...] vale a dire la partita IVA del cessionario/committente" (Allegato A 1.9.1, p. 121). On
+  // [...] vale a dire la partita IVA del cessionario/committente" (Allegato A 1.10, p. 124). On
   // 1.4.1.2 <CodiceFiscale>: "Se valorizzato ed è pure valorizzato l'elemento informativo 1.4.1.1
   // <IdFiscaleIVA> viene controllato che siano coerenti" (Rappresentazione tabellare, p. 3), that
   // is 00324, which needs the Anagrafe tributaria.
@@ -868,7 +868,7 @@ describe('00306 when the customer has also an IdFiscaleIVA', () => {
         path: `${CESSIONARIO}.CodiceFiscale`,
         message: expect.stringContaining('00324'),
         severity: 'warning',
-        source: 'Allegato A, Specifiche tecniche 1.9.1, p. 121; DM Finanze 23/12/1976, artt. 6-9',
+        source: 'Allegato A, Specifiche tecniche 1.10, p. 124; DM Finanze 23/12/1976, artt. 6-9',
       },
     ]);
   });
@@ -876,7 +876,7 @@ describe('00306 when the customer has also an IdFiscaleIVA', () => {
 
 describe('warn.partitaIva and warn.codiceFiscale: parties the SdI does not check', () => {
   // The SdI checks the codes of "soggetti trasmittente, cedente/prestatore, rappresentante
-  // fiscale, cessionario/committente" (Elenco controlli SdI 2.0, p. 7). For the third party, the
+  // fiscale, cessionario/committente" (Elenco controlli SdI 2.1, p. 7). For the third party, the
   // carrier and CFQuietanzante a wrong code is a warning: warn.partitaIva for IdFiscaleIVA,
   // warn.codiceFiscale for a codice fiscale.
   const warning = (path: string) => ({ code: 'warn.codiceFiscale', path, severity: 'warning' });

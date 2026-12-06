@@ -20,7 +20,7 @@ export const rule00330: SdiRule = (fattura) => {
         '00330',
         path,
         `PECDestinatario è una casella del Sistema di Interscambio: non è ammessa.`,
-        source(ALLEGATO_A, 32),
+        source(ALLEGATO_A, 35),
       ),
     ];
   }
@@ -29,7 +29,7 @@ export const rule00330: SdiRule = (fattura) => {
       '00330',
       path,
       `PECDestinatario è un indirizzo del dominio pec.fatturapa.it, quello delle caselle del Sistema di Interscambio: il SdI potrebbe scartare la fattura.`,
-      source(ALLEGATO_A, 32),
+      source(ALLEGATO_A, 35),
     ),
   ];
 };

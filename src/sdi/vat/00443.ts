@@ -3,7 +3,7 @@ import { bodies, rateKey, riepiloghi, summarized } from '../fields.js';
 import { type SdiRule, sdiError, sdiWarning } from '../rule.js';
 import { ELENCO_CONTROLLI, RAPPRESENTAZIONE_TABELLARE, source } from '../sources.js';
 
-/** 00443: a rate of cassa or line that no DatiRiepilogo has (Elenco controlli 2.0, p. 37). */
+/** 00443: a rate of cassa or line that no DatiRiepilogo has (Elenco controlli 2.1, p. 37). */
 export const rule00443: SdiRule = (fattura) => {
   const problems: Problem[] = [];
   for (const body of bodies(fattura)) {

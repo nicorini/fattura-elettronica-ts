@@ -10,7 +10,7 @@ import { compareAmount, type RoundDifference, withinTolerance } from './toleranc
 import { amount } from './values.js';
 
 const TOLERANCE = '0.01';
-const ROUND_DIFFERENCE: RoundDifference = { code: '00423', source: source(ALLEGATO_A, 51) };
+const ROUND_DIFFERENCE: RoundDifference = { code: '00423', source: source(ALLEGATO_A, 54) };
 
 /**
  * 00423: PrezzoTotale = PrezzoUnitario, adjusted by each ScontoMaggiorazione in order, × Quantita
