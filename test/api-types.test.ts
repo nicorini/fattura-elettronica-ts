@@ -17,6 +17,7 @@ import {
   type ValidationResult,
   validate,
 } from '../src/index.js';
+import { extractP7m, type P7mError, type P7mErrorCode, type P7mResult } from '../src/p7m/index.js';
 
 test('validate and build take named options, and build has every option of validate', () => {
   expectTypeOf(validate).parameter(1).toEqualTypeOf<ValidateOptions | undefined>();
@@ -85,4 +86,19 @@ test('a CreateInvoiceError lists its problems, each with a CreateInvoiceErrorCod
     | 'create.importoPagamento'
   >();
   expectTypeOf<CreateInvoiceErrorCode>().toExtend<ProblemCode>();
+});
+
+test('extractP7m takes bytes or text and returns the XML as bytes, with lenient', () => {
+  expectTypeOf(extractP7m).parameters.toEqualTypeOf<[input: Uint8Array | string]>();
+  expectTypeOf(extractP7m).returns.toEqualTypeOf<P7mResult>();
+  expectTypeOf<P7mResult>().toEqualTypeOf<{
+    readonly xml: Uint8Array;
+    readonly lenient: boolean;
+  }>();
+});
+
+test('a P7mError has a P7mErrorCode', () => {
+  expectTypeOf<P7mError>().toExtend<Error>();
+  expectTypeOf<P7mError['code']>().toEqualTypeOf<P7mErrorCode>();
+  expectTypeOf<P7mErrorCode>().toEqualTypeOf<'p7m.malformed' | 'p7m.detached'>();
 });

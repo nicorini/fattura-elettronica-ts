@@ -19,7 +19,7 @@ Interscambio (SdI).
   il solo file, ognuno con il codice ufficiale (`00423`…), il campo, un messaggio in italiano e il
   documento dell'Agenzia delle Entrate da cui viene. Mai più severi del SdI: nel dubbio, un avviso.
 - **JavaScript standard.** Solo ESM, tipi inclusi, due dipendenze in JavaScript puro e nessuna
-  nativa, meno di 30 kB minificata e compressa. Gira su Node ≥ 22, Bun, Deno, nel browser e su
+  nativa, meno di 35 kB minificata e compressa. Gira su Node ≥ 22, Bun, Deno, nel browser e su
   workerd (vedi [Runtime](#runtime)).
 
 **Stato: 0.x.** La 0.1 è la prima versione pubblicata. Fino alla 1.0 l'API può cambiare da una
@@ -99,6 +99,35 @@ XML malformato, radice sbagliata… Non valida: per sapere se la fattura è corr
 
 Nel browser, passa i byte del file scelto dall'utente:
 `parse(new Uint8Array(await file.arrayBuffer()))`.
+
+### Leggere una fattura firmata (`.p7m`)
+
+Una fattura firmata arriva in una busta `.p7m` (CAdES), che contiene l'XML. `extractP7m`, da
+`fattura-elettronica-ts/p7m`, lo estrae: i byte esatti che sono stati firmati, da passare a
+`parse`.
+
+```ts
+import { readFile } from 'node:fs/promises';
+import { parse } from 'fattura-elettronica-ts';
+import { extractP7m } from 'fattura-elettronica-ts/p7m';
+
+const { xml, lenient } = extractP7m(await readFile('fattura.xml.p7m'));
+if (lenient) console.log('La busta era malformata: XML letto in modo tollerante');
+
+const fattura = parse(xml);
+console.log(fattura.FatturaElettronicaHeader.CedentePrestatore.DatiAnagrafici.Anagrafica);
+```
+
+Il file si passa com'è arrivato: byte in DER o BER, oppure testo in base64 (anche codificato più
+volte, fino a 3) o PEM, come byte o come stringa. Le buste annidate, una firma aggiunta sopra
+l'altra, si aprono tutte, fino a 5. Un file malformato ma leggibile, come quelli che alcuni software di firma producono,
+dà comunque l'XML, con `lenient: true`. Se non riesce, `extractP7m` lancia `P7mError` con un
+`code` stabile: `p7m.malformed` (non è una busta firmata, o la sua struttura è rotta) oppure
+`p7m.detached` (firma staccata: la busta non contiene l'XML).
+
+`extractP7m` non verifica la firma e non legge chi ha firmato: un XML estratto non dice che la
+firma è valida. Rifiuta solo le buste con la struttura rotta: un file modificato che conserva una
+struttura valida dà comunque il suo XML, e solo la verifica della firma se ne accorge. L'ingresso `/p7m` è separato e pesa pochi kB: chi non legge `.p7m` non lo carica.
 
 ### Creare una fattura
 
@@ -340,14 +369,17 @@ console.log(options);
   livello 2 fa i conti, non decide il fisco: aliquota, natura, tipo di ritenuta e cassa le scegli
   tu. Ogni campo calcolato si può scrivere a mano, e `createInvoice` lo lascia com'è. Sul bollo
   avvisa soltanto: `validate` segnala (`warn.bollo`) quando manca, non lo aggiunge.
+- **`extractP7m`**: dalla busta firmata `.p7m` all'XML, da passare a `parse`. Legge DER, BER,
+  base64 e PEM, le buste annidate e i file malformati noti; non verifica la firma.
 
-In programma: l'estrazione dell'XML dalle buste firmate `.p7m` e una riga di comando.
+In programma: una riga di comando.
 
 ## Cosa non fa
 
 - Non invia le fatture al SdI e non riceve le notifiche: non è un canale di trasmissione.
 - Non firma i file e non verifica la validità legale della firma.
-- Non legge ancora i `.p7m`: per ora l'XML va estratto prima, con un altro strumento.
+- Dei `.p7m` estrae solo l'XML: non verifica la firma né la catena dei certificati, e non legge
+  il firmatario. Non legge i PDF firmati (PAdES).
 - Non decide le regole fiscali: sceglie tu aliquota, natura, ritenuta, cassa e bollo.
 - Non fa la conservazione sostitutiva, né il PDF di cortesia.
 - Non gestisce anagrafiche, numerazione o database: sono compiti del gestionale.
@@ -358,12 +390,12 @@ In programma: l'estrazione dell'XML dalle buste firmate `.p7m` e una riga di com
 
 ## Runtime
 
-| Runtime                     | Come è provato in CI                                                      |
-| --------------------------- | ------------------------------------------------------------------------- |
-| Node 22, 24 e 26            | tutti i test, a ogni commit                                               |
-| Bun e Deno                  | il pacchetto, installato come da npm, legge e valida un esempio ufficiale |
-| Browser (Chromium headless) | come Bun e Deno, con il pacchetto in un bundle e l'esempio scaricato      |
-| Edge (workerd)              | come Bun e Deno, con il pacchetto in un bundle e l'esempio incorporato    |
+| Runtime                     | Come è provato in CI                                                                                          |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Node 22, 24 e 26            | tutti i test, a ogni commit                                                                                   |
+| Bun e Deno                  | il pacchetto, installato come da npm, legge e valida un esempio ufficiale, e lo estrae dalla sua busta `.p7m` |
+| Browser (Chromium headless) | come Bun e Deno, con il pacchetto in un bundle e gli esempi scaricati                                         |
+| Edge (workerd)              | come Bun e Deno, con il pacchetto in un bundle e gli esempi incorporati                                       |
 
 Il codice della libreria non usa API di Node né del browser (lo verifica il compilatore), quindi
 funziona senza file system: nel browser e su workerd, il runtime di Cloudflare Workers, riceve i

@@ -1,8 +1,8 @@
 import { defineConfig } from 'tsdown';
 
 export default defineConfig({
-  // One entry file per subpath in the "exports" of package.json: for now only the main one.
-  entry: { index: 'src/index.ts' },
+  // One entry file per subpath in the "exports" of package.json.
+  entry: { index: 'src/index.ts', p7m: 'src/p7m/index.ts' },
   // ESM only: Node 22 and later load ESM with require() too.
   format: 'esm',
   // Neither Node nor browser: the library is universal.
