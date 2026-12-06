@@ -131,6 +131,20 @@ describe('extract, names of the attachments', () => {
     },
   );
 
+  // File systems refuse names over 255 bytes: cut before, else some files would be written and
+  // then the run would fail.
+  test.each([
+    ['a'.repeat(300) + '.pdf', 'a'.repeat(196) + '.pdf'],
+    ['è'.repeat(150) + '.pdf', 'è'.repeat(98) + '.pdf'],
+    ['a'.repeat(300), 'a'.repeat(200)],
+  ])('a name over 200 bytes is cut to 200, keeping the extension', async (name, written) => {
+    const run = await runCli(['extract', 'fattura.xml'], {
+      files: { 'fattura.xml': withAttachments([name, 'lungo'], ['b.pdf', 'b']) },
+    });
+    expect(run).toMatchObject({ code: 0, stderr: '', stdout: `${written}\nb.pdf\n` });
+    expect(read(run.dir, written)).toBe('lungo');
+  });
+
   test.each([['CON'], ['nul.pdf'], ['Com1.txt'], ['LPT9']])(
     '%j, a device on Windows, gets a _ in front',
     async (name) => {

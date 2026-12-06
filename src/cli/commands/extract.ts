@@ -214,14 +214,45 @@ const sameFile = (name: string) => name.normalize('NFC').toLowerCase();
 /**
  * A name that can only be a file inside the folder, from one that comes from whoever issued the
  * invoice: its last segment after `/` or `\`, without control characters and those Windows
- * forbids, nor spaces and dots at the ends (Windows drops trailing ones). `undefined` if nothing
- * is left; a device name of Windows (`CON`, `nul.pdf`) gets a `_` in front.
+ * forbids, nor spaces and dots at the ends (Windows drops trailing ones), and at most
+ * {@link MAX_NAME_BYTES}. `undefined` if nothing is left; a device name of Windows (`CON`,
+ * `nul.pdf`) gets a `_` in front.
  */
 function safeName(name: string): string | undefined {
   const last = name.split(/[/\\]/).at(-1) ?? '';
-  const clean = last.replace(/[\p{C}<>:"|?*]/gu, '').replace(/^\s+|[\s.]+$/gu, '');
+  const clean = shortened(trimmed(last.replace(/[\p{C}<>:"|?*]/gu, '')));
   if (clean === '') return undefined;
   return WINDOWS_DEVICE.test(clean) ? `_${clean}` : clean;
+}
+
+const trimmed = (name: string) => name.replace(/^\s+|[\s.]+$/gu, '');
+
+/**
+ * File systems refuse a name over 255 bytes: the cap stays below, to leave room for `-2` and the
+ * `_` of a device name, so that writing a name never fails after other files are written.
+ */
+const MAX_NAME_BYTES = 200;
+
+const utf8Length = (text: string) => new TextEncoder().encode(text).length;
+
+/**
+ * The name cut to {@link MAX_NAME_BYTES} of UTF-8, never inside a character: the cut falls on its
+ * stem, so that the extension stays (unless the extension alone is too long).
+ */
+function shortened(name: string): string {
+  if (utf8Length(name) <= MAX_NAME_BYTES) return name;
+  const dot = name.lastIndexOf('.');
+  const extension = dot > 0 ? name.slice(dot) : '';
+  const kept = utf8Length(extension) < MAX_NAME_BYTES / 2 ? extension : '';
+  const stem = name.slice(0, name.length - kept.length);
+  let budget = MAX_NAME_BYTES - utf8Length(kept);
+  let cut = '';
+  for (const character of stem) {
+    budget -= utf8Length(character);
+    if (budget < 0) break;
+    cut += character;
+  }
+  return `${trimmed(cut)}${kept}`;
 }
 
 const WINDOWS_DEVICE = /^(con|prn|aux|nul|com\d|lpt\d)(\.|$)/i;
