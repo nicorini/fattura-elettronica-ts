@@ -31,13 +31,13 @@ export function negativeImporto(block: ScontoMaggiorazione | undefined): boolean
 // missing), with no rounding: undefined when a value can't be read.
 //
 // Each block changes the unit price already changed by the ones before it ("a cascata"). A block
-// with both Importo and Percentuale counts one of the two. The Elenco controlli 2.0, p. 27, says
+// with both Importo and Percentuale counts one of the two. The Elenco controlli 2.1, p. 27, says
 // "In caso di presenza contemporanea di Importo e Percentuale, si considera solo il primo ai fini
 // del calcolo", which doesn't tell which one: Importo is named first, Percentuale comes first in
 // the XSD. Its Caso 3 on p. 30 counts the Importo ("( Risultato1 - <Importo> secondo sconto )",
 // "457.50 - 23.56 = 433.94"), an Importo equal to its Percentuale of the price, 5.15% of 457.50 =
 // 23.56125, rounded to the cent
-// (https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+// (https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
 // So when the Importo, as an absolute value, is the Percentuale of the current price rounded to
 // the cent (half-up, away from zero), only the Importo counts. When they disagree, the block
 // counts one of the two as `reading` says: no primary source tells which one wins, and only a

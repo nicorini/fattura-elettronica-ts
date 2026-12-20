@@ -5,7 +5,7 @@ import { ELENCO_CONTROLLI, source } from '../sources.js';
 
 /**
  * 00420: a DatiRiepilogo with EsigibilitaIVA S (split payment) and a Natura N6 or N6.x (reverse
- * charge), which exclude each other (Elenco controlli 2.0, p. 23).
+ * charge), which exclude each other (Elenco controlli 2.1, p. 23).
  */
 export const rule00420: SdiRule = (fattura) => {
   const problems: Problem[] = [];

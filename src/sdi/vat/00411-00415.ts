@@ -4,7 +4,7 @@ import { bodies, casse, lines, list } from '../fields.js';
 import { type SdiRule, sdiError } from '../rule.js';
 import { ELENCO_CONTROLLI, source } from '../sources.js';
 
-/** 00411 (lines, Elenco controlli 2.0, p. 17) and 00415 (cassa, p. 19). */
+/** 00411 (lines, Elenco controlli 2.1, p. 17) and 00415 (cassa, p. 19). */
 export const rule00411and00415: SdiRule = (fattura) => {
   const problems: Problem[] = [];
   for (const body of bodies(fattura)) {

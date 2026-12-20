@@ -10,7 +10,7 @@ import { emitSimpleTypes } from './emit-simple-types.ts';
 import { names } from './names.ts';
 import { readSchema } from './xsd.ts';
 
-const XSD = 'specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd';
+const XSD = 'specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd';
 const DESCRIPTIONS = 'specs/code-list-descriptions.json';
 const OUT = new URL('../../src/generated/', import.meta.url);
 

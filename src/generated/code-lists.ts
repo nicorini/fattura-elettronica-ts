@@ -1,4 +1,4 @@
-// Generated from specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd
+// Generated from specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd
 // and specs/code-list-descriptions.json by scripts/generate.
 // Do not edit: change the generator and run `pnpm generate`.
 
@@ -244,7 +244,7 @@ export const codeLists: {
     {
       code: 'SI',
       description:
-        "SI = Documento emesso secondo modalità e termini stabiliti con DM ai sensi dell'art. 73 DPR 633/72",
+        'SI = Documento emesso secondo modalità e termini stabiliti da Art.91 del D.Lgs. 10/2026 (ex art. 73 DPR 633/72)',
     },
   ],
   TipoCassa: [
@@ -311,39 +311,47 @@ export const codeLists: {
     { code: 'TD06', description: 'Parcella' },
     { code: 'TD16', description: 'Integrazione fattura reverse charge interno' },
     { code: 'TD17', description: "Integrazione/autofattura per acquisto servizi dall'estero" },
-    { code: 'TD18', description: 'Integrazione per acquisto di beni intracomunitari' },
+    { code: 'TD18', description: 'Integrazione per acquisto di beni intraunionali' },
     {
       code: 'TD19',
-      description: 'Integrazione/autofattura per acquisto di beni ex art.17 c.2 DPR 633/72',
+      description:
+        'Integrazione/autofattura per acquisto di beni da soggetti non residenti (art. 64, comma 2, e art. 72, comma 5, del D.Lgs. 10/2026)',
     },
     {
       code: 'TD20',
       description:
-        'Autofattura per regolarizzazione e integrazione delle fatture (ex art. 6 c.9-bis d.lgs. 471/97 o art.46 c.5 D.L. 331/93)',
+        'Autofattura per regolarizzazione e integrazione delle fatture (ex art. 6 c.9-bis d.lgs. 471/97 o art. 97, comma 5, del D.Lgs. 10/2026)',
     },
-    { code: 'TD21', description: 'Autofattura per splafonamento' },
-    { code: 'TD22', description: 'Estrazione benida Deposito IVA' },
+    {
+      code: 'TD21',
+      description:
+        "Autofattura per splafonamento (artt. 45-47 del D.Lgs. 10/2026; eventuale variazione ai sensi dell'art. 92 del D.Lgs. 10/2026)",
+    },
+    { code: 'TD22', description: 'Estrazione beni da Deposito IVA' },
     { code: 'TD23', description: "Estrazione beni da Deposito IVA con versamento dell'IVA" },
     {
       code: 'TD24',
-      description:
-        "Fattura differita di cui all'art.21, comma 4, terzo periodo lett. a) DPR 633/72",
+      description: "Fattura differita di cui all'art. 72, comma 4, lett. a), del D.Lgs. 10/2026",
     },
     {
       code: 'TD25',
-      description:
-        "Fattura differita di cui all'art.21, comma 4, terzo periodo lett. b) DPR 633/72",
+      description: "Fattura differita di cui all'art. 72, comma 4, lett. b), del D.Lgs. 10/2026",
     },
     {
       code: 'TD26',
-      description: 'Cessione di beni ammortizzabili e per passaggi interni (ex art.36 DPR 633/72)',
+      description:
+        'Cessione di beni ammortizzabili e passaggi interni (art. 63 del D.Lgs. 10/2026)',
     },
     { code: 'TD27', description: 'Fattura per autoconsumo o per cessioni gratuite senza rivalsa' },
-    { code: 'TD28', description: 'Acquisti da San Marino con IVA (fattura cartacea)' },
+    {
+      code: 'TD28',
+      description:
+        'Acquisti da San Marino con IVA (art. 50 del D.Lgs. 10/2026; restano ferme le modalità attuative specifiche)',
+    },
     {
       code: 'TD29',
       description:
-        'Comunicazione per omessa o irregolare fatturazione da parte del cedente/prestatore italiano (art. 6, comma 8, D.Lgs. 471/97)',
+        'Comunicazione per omessa o irregolare fatturazione (art. 72 del D.Lgs. 10/2026)',
     },
   ],
   TipoRitenuta: [
@@ -363,45 +371,52 @@ export const codeLists: {
     { code: 'RF02', description: 'Regime dei contribuenti minimi (art. 1,c.96-117, L. 244/2007)' },
     {
       code: 'RF04',
-      description: 'Agricoltura e attività connesse e pesca (artt. 34 e 34-bis, D.P.R. 633/1972)',
+      description:
+        'Produttori agricoli; attività agricole connesse (Artt. 133 e 135 del D.Lgs. 10/2026)',
     },
-    { code: 'RF05', description: 'Vendita sali e tabacchi (art. 74, c.1, D.P.R. 633/1972)' },
-    { code: 'RF06', description: 'Commercio dei fiammiferi (art. 74, c.1, D.P.R. 633/1972)' },
-    { code: 'RF07', description: 'Editoria (art. 74, c.1, D.P.R. 633/1972)' },
+    {
+      code: 'RF05',
+      description: 'Vendita tabacchi (art. 139, comma 1, lett. a), del D.Lgs. 10/2026)',
+    },
+    { code: 'RF06', description: 'Commercio fiammiferi' },
+    { code: 'RF07', description: 'Editoria (Art. 139, comma 1, lett. b), del D.Lgs. 10/2026)' },
     {
       code: 'RF08',
-      description: 'Gestione di servizi di telefonia pubblica (art. 74, c.1, D.P.R. 633/1972)',
+      description: 'Telefonia/telecomunicazioni (Art. 139, comma 1, lett. c), del D.Lgs. 10/2026)',
     },
     {
       code: 'RF09',
       description:
-        'Rivendita di documenti di trasporto pubblico e di sosta (art. 74, c.1, D.P.R. 633/1972)',
+        'Rivendita documenti di viaggio e sosta (Art. 139, comma 1, lett. d), del D.Lgs. 10/2026)',
     },
     {
       code: 'RF10',
       description:
-        'Intrattenimenti, giochi e altre attività di cui alla tariffa allegata al D.P.R. 640/72 (art. 74, c.6, D.P.R. 633/1972)',
+        'Intrattenimenti, giochi e altre attività (Art. 139, comma 6, del D.Lgs. 10/2026)',
     },
-    { code: 'RF11', description: 'Agenzie di viaggi e turismo (art. 74-ter, D.P.R. 633/1972)' },
+    { code: 'RF11', description: 'Agenzie di viaggio e turismo (Art. 141 del D.Lgs. 10/2026)' },
     { code: 'RF12', description: 'Agriturismo (art. 5, c.2, L. 413/1991)' },
-    { code: 'RF13', description: 'Vendite a domicilio (art. 25-bis, c.6, D.P.R. 600/1973)' },
+    { code: 'RF13', description: 'Vendite a domicilio (art. 39, c. 6 D.Lgs. 33/2025)' },
     {
       code: 'RF14',
-      description:
-        'Rivendita di beni usati, di oggetti d’arte, d’antiquariato o da collezione (art. 36, D.L. 41/1995)',
+      description: 'Rivendita beni usati, arte e antiquariato (Artt. 143, 147 del D.Lgs. 10/2026)',
     },
     {
       code: 'RF15',
-      description:
-        'Agenzie di vendite all’asta di oggetti d’arte, antiquariato o da collezione (art. 40-bis, D.L. 41/1995)',
+      description: "Agenzie di vendite all'asta beni usati (Art. 148 del D.Lgs. 10/2026)",
     },
-    { code: 'RF16', description: 'IVA per cassa P.A. (art. 6, c.5, D.P.R. 633/1972)' },
-    { code: 'RF17', description: 'IVA per cassa (art. 32-bis, D.L. 83/2012)' },
+    { code: 'RF16', description: 'IVA per cassa P.A. (Art. 24, comma 5, del D.Lgs. 10/2026)' },
+    { code: 'RF17', description: 'IVA per cassa (Art. 132 del D.Lgs. 10/2026)' },
     { code: 'RF18', description: 'Altro' },
-    { code: 'RF19', description: 'Regime forfettario' },
+    { code: 'RF19', description: 'Regime forfetario (Artt. 232-243, D.Lgs. 117/2026)' },
     {
       code: 'RF20',
       description: 'Regime transfrontaliero di Franchigia IVA (Direttiva UE 2020/285)',
+    },
+    {
+      code: 'RF21',
+      description:
+        'Regime forfetario di cui all’art. 86 del Decreto Legislativo n. 117 del 3 luglio 2017',
     },
   ],
   CondizioniPagamento: [
@@ -441,29 +456,41 @@ export const codeLists: {
     { code: 'S', description: 'scissione dei pagamenti' },
   ],
   Natura: [
-    { code: 'N1', description: 'Escluse ex. art. 15 del D.P.R. 633/1972' },
+    { code: 'N1', description: 'Escluse ex art. 29 del D.Lgs. 10/2026' },
     { code: 'N2', description: 'Non soggette' },
     {
       code: 'N2.1',
-      description: 'Non soggette ad IVA ai sensi degli artt. da 7 a 7-septies del DPR 633/72',
+      description:
+        'Non soggette ad IVA ai sensi dell’art. 2, comma1, art.15, artt. 17-20, art.22 D.Lgs. 10/2026',
     },
     { code: 'N2.2', description: 'Non soggette - altri casi' },
     { code: 'N3', description: 'Non imponibili' },
     { code: 'N3.1', description: 'Non Imponibili - esportazioni' },
-    { code: 'N3.2', description: 'Non Imponibili - cessioni intracomunitarie' },
-    { code: 'N3.3', description: 'Non Imponibili - cessioni verso San Marino' },
+    { code: 'N3.2', description: 'Non imponibili - cessioni intraunionali' },
+    {
+      code: 'N3.3',
+      description: 'Non imponibili - cessioni verso San Marino (art. 50 del D.Lgs. 10/2026)',
+    },
     {
       code: 'N3.4',
       description: "Non Imponibili - operazioni assimilate alle cessioni all'esportazione",
     },
-    { code: 'N3.5', description: "Non Imponibili - a seguito di dichiarazioni d'intento" },
+    {
+      code: 'N3.5',
+      description:
+        "Non imponibili - a seguito di dichiarazioni d'intento (artt. 45, comma 1, lett. d), 46 e 47 del D.Lgs. 10/2026)",
+    },
     {
       code: 'N3.6',
       description:
-        'Non Imponibili - altre operazioni che non concorrono alla formazione del plafond',
+        'Non imponibili - altre operazioni che non concorrono alla formazione del plafond (artt. 48, 49, 50 e 52 del D.Lgs. 10/2026, secondo il caso)',
     },
     { code: 'N4', description: 'Esenti' },
-    { code: 'N5', description: 'Regime del margine/IVA non esposta in fattura' },
+    {
+      code: 'N5',
+      description:
+        'Regime del margine/IVA non esposta in fattura (artt. 143-148 del D.Lgs. 10/2026)',
+    },
     {
       code: 'N6',
       description:
@@ -476,7 +503,7 @@ export const codeLists: {
     {
       code: 'N6.2',
       description:
-        'Inversione contabile - cessione di oro e argento ai sensi della legge 7/2000 nonché di oreficeria usata ad OPO',
+        "Inversione contabile - cessione di oro e argento nonché di oreficeria usata (art. 64, comma 5, del D.Lgs. 10/2026; per l'argento, v. anche art. 67, comma 7)",
     },
     { code: 'N6.3', description: 'Inversione contabile - subappalto nel settore edile' },
     { code: 'N6.4', description: 'Inversione contabile - cessione di fabbricati' },
@@ -491,7 +518,7 @@ export const codeLists: {
     {
       code: 'N7',
       description:
-        'IVA assolta in altro stato UE (prestazione di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici ex art. 7-octies lett. a, b, art. 74-sexies DPR 633/72)',
+        'IVA assolta in altro Stato UE e regimi OSS/IOSS (prestazione di servizi di telecomunicazioni, tele-radiodiffusione ed elettronici art. 23 e artt. 149-151 del D.Lgs. 10/2026)',
     },
   ],
   SocioUnico: [

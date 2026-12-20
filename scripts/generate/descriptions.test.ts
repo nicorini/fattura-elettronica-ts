@@ -7,7 +7,7 @@ import { readSchema } from './xsd.ts';
 const schema = names(
   readSchema(
     readFileSync(
-      new URL('../../specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd', import.meta.url),
+      new URL('../../specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd', import.meta.url),
       'utf8',
     ),
   ),

@@ -83,7 +83,7 @@ test.each(officialExamples.filter((name) => !/FPR0[23]$/.test(name)))(
 // di cassa previdenziale"; AlCassa: "aliquota contributiva (espressa in percentuale %) prevista per
 // la cassa di previdenza"; ImportoContributoCassa: "importo del contributo relativo alla cassa di
 // previdenza della categoria professionale" (Specifiche tecniche FatturaPA 1.4, pag. 19,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf).
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Specifiche_tecniche_del_formato_FatturaPA_V1.5.pdf).
 describe('warn.importoContributoCassa', () => {
   const path = `${DOCUMENTO}.DatiCassaPrevidenziale[0].ImportoContributoCassa`;
 
@@ -97,7 +97,7 @@ describe('warn.importoContributoCassa', () => {
       path,
       message: expect.stringContaining('ImponibileCassa'),
       severity: 'warning',
-      source: 'Specifiche tecniche del formato FatturaPA 1.4, p. 19',
+      source: 'Specifiche tecniche del formato FatturaPA 1.5, p. 19',
       expected: '40.00',
       actual: '40.01',
     });
@@ -137,7 +137,7 @@ function ritenuta(fattura: FatturaElettronica) {
 // The Ritenuta flag of a line: "la linea della fattura si riferisce ad una cessione/prestazione
 // soggetta a ritenuta"; of a cassa: "il contributo cassa è soggetto a ritenuta" (Specifiche
 // tecniche FatturaPA 1.4, pagg. 26 and 19,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf).
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Specifiche_tecniche_del_formato_FatturaPA_V1.5.pdf).
 describe('warn.importoRitenuta', () => {
   const path = `${DOCUMENTO}.DatiRitenuta[0].ImportoRitenuta`;
 
@@ -149,7 +149,7 @@ describe('warn.importoRitenuta', () => {
       path,
       message: expect.stringContaining('AliquotaRitenuta'),
       severity: 'warning',
-      source: 'Specifiche tecniche del formato FatturaPA 1.4, pp. 19, 26',
+      source: 'Specifiche tecniche del formato FatturaPA 1.5, pp. 19, 26',
       expected: '208.00',
       actual: '208.01',
     });
@@ -202,7 +202,7 @@ describe('warn.importoRitenuta', () => {
 // ImportoTotaleDocumento: "Importo totale del documento al netto dell'eventuale sconto e
 // comprensivo di imposta a debito del cessionario / committente" (Rappresentazione tabellare del
 // tracciato FatturaPA, 2.1.1.9,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/RappresentazioneTabellareFattOrdinaria-1.pdf).
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/RappresentazioneTabellareFattOrdinaria.pdf).
 // Arrotondamento 2.1.1.10: "Nel campo deve essere indicato il valore dell'arrotondamento e non il
 // valore dell'ImportoTotaleDocumento (2.1.1.9) arrotondato" (Suggerimenti per la compilazione
 // della FatturaPA 1.6, p. 55,

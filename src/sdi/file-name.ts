@@ -1,5 +1,5 @@
 // The name of the file sent to the SdI (00001): `<paese><identificativo>_<progressivo>` and an
-// extension. The rule is in the Specifiche SdI, pp. 9–10, and the Allegato A, pp. 12–13.
+// extension. The rule is in the Specifiche SdI, pp. 9–10, and the Allegato A, pp. 15–16.
 import { SdiFileNameError } from '../errors.js';
 import type { Problem } from '../problem.js';
 import { sdiError, sdiWarning } from './rule.js';

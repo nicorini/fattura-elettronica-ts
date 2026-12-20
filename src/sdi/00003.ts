@@ -33,7 +33,7 @@ function sizeWarning(size: number, subject: string): Problem[] {
       '00003',
       '',
       `${subject} pesa ${size} byte e il SdI accetta file fino a 5 MB: potrebbe scartarlo (00003). Riduci o comprimi gli allegati, o spostali fuori dalla fattura.`,
-      source(ALLEGATO_A, '14, 113'),
+      source(ALLEGATO_A, '17, 116'),
     ),
   ];
 }

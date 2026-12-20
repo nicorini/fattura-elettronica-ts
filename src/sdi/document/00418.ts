@@ -26,7 +26,7 @@ export const rule00418: SdiRule = (fattura) => {
       problems.push(
         text(datiDocumento?.TipoDocumento) === 'TD04'
           ? sdiError('00418', where, message, source(ELENCO_CONTROLLI, 21))
-          : sdiWarning('00418', where, message, source(ALLEGATO_A, 46)),
+          : sdiWarning('00418', where, message, source(ALLEGATO_A, 49)),
       );
     }
   }

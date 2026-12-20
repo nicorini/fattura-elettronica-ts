@@ -87,7 +87,7 @@ describe('translatePattern', () => {
 
   test('translates every pattern of the FatturaPA XSD into a valid regular expression', () => {
     const xsd = readFileSync(
-      new URL('../../specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd', import.meta.url),
+      new URL('../../specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd', import.meta.url),
       'utf8',
     );
     const patterns = readSchema(xsd).simpleTypes.flatMap((type) => type.patterns);

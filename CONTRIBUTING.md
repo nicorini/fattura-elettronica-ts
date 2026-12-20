@@ -97,7 +97,7 @@ l'hanno prodotta.
 ## Specifiche ufficiali
 
 La libreria segue le specifiche in vigore della fattura elettronica: lo schema XSD FatturaPA
-1.2.3 (in `specs/`), l'Elenco controlli del SdI, le Specifiche tecniche del SdI e l'Allegato A
+1.2.4 (in `specs/`), l'Elenco controlli del SdI, le Specifiche tecniche del SdI e l'Allegato A
 dell'Agenzia delle Entrate.
 
 Le descrizioni dei codici che l'XSD non ha vengono da altri documenti ufficiali, elencati in

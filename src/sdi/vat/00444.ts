@@ -4,8 +4,8 @@ import { type SdiRule, sdiError, sdiWarning } from '../rule.js';
 import { ELENCO_CONTROLLI, RAPPRESENTAZIONE_TABELLARE, source } from '../sources.js';
 
 /**
- * 00444: a Natura of cassa or line that no DatiRiepilogo has (Elenco controlli 2.0, p. 38; its
- * pseudocode prints 00443 for the lines, a typo: title and Allegato A, p. 118, say 00444).
+ * 00444: a Natura of cassa or line that no DatiRiepilogo has (Elenco controlli 2.1, p. 38; its
+ * pseudocode prints 00443 for the lines, a typo: title and Allegato A, p. 121, say 00444).
  */
 export const rule00444: SdiRule = (fattura) => {
   const problems: Problem[] = [];

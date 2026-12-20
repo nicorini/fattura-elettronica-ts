@@ -3,12 +3,12 @@
 // the other), so the warning covers both.
 //
 // Sources (pages are the printed ones):
-// - Allegato A, Specifiche tecniche, versione 1.9.1 (31/03/2026), p. 14: "Il singolo file fattura
-//   non può superare la dimensione di 5MB."; p. 113, 00003: "Le dimensioni del file superano
+// - Allegato A, Specifiche tecniche, versione 1.10 (20/11/2026), p. 17: "Il singolo file fattura
+//   non può superare la dimensione di 5MB."; p. 116, 00003: "Le dimensioni del file superano
 //   quelle ammesse",
-//   https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-9-1
-// - Elenco controlli SdI 2.0, p. 3, 00003,
-//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf
+//   https://www.agenziaentrate.gov.it/portale/documents/d/guest/allegato-a-specifiche-tecniche-vers-1-10_
+// - Elenco controlli SdI 2.1, p. 3, 00003,
+//   https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf
 import { describe, expect, test } from 'vitest';
 import { build, createAttachment, validate } from '../src/index.js';
 import { firstBody, fpr12 } from './helpers/invoices.js';
@@ -43,7 +43,7 @@ describe('sdi.00003.warn: the file is over 5 MB', () => {
         path: '',
         message: expect.stringContaining('5 MB'),
         severity: 'warning',
-        source: 'Allegato A, Specifiche tecniche 1.9.1, pp. 14, 113',
+        source: 'Allegato A, Specifiche tecniche 1.10, pp. 17, 116',
       },
     ]);
   });

@@ -22,7 +22,7 @@ export const rule00313: SdiRule = (fattura) => {
       '00313',
       `${TRASMISSIONE}.CodiceDestinatario`,
       `CodiceDestinatario XXXXXXX è ammesso solo verso un cessionario estero, con IdFiscaleIVA di un paese diverso da IT (${CESSIONARIO}.IdFiscaleIVA).`,
-      source(ALLEGATO_A, 31),
+      source(ALLEGATO_A, 34),
     ),
   ];
 };

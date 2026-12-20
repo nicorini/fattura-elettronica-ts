@@ -83,8 +83,8 @@ test('fills PrezzoTotale, DatiRiepilogo and ImportoTotaleDocumento from the line
 
 // 00423: "IF ( PrezzoTotale != ( PrezzoUnitario ± MaggiorazioneTot o ScontoTot ) * Quantità )",
 // Quantita "se non presente si considera pari a 1"; sconti "a cascata", each on the price left by
-// the ones before it (Elenco controlli SdI 2.0, pp. 26-30,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+// the ones before it (Elenco controlli SdI 2.1, pp. 26-30,
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
 describe('PrezzoTotale', () => {
   test('applies each ScontoMaggiorazione to the price left by the ones before it', () => {
     const fattura = create(
@@ -145,8 +145,8 @@ describe('PrezzoTotale', () => {
 // One DatiRiepilogo per rate and Natura: 00419 wants one for each rate of lines and cassa (p. 22),
 // 00422 that its ImponibileImporto be their sum plus its Arrotondamento (p. 25), 00421 that its
 // Imposta be ImponibileImporto × AliquotaIVA / 100 rounded to the cent (p. 24), so the tax is
-// rounded once per summary and not per line (Elenco controlli SdI 2.0,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+// rounded once per summary and not per line (Elenco controlli SdI 2.1,
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
 describe('DatiRiepilogo', () => {
   test('groups the lines by rate and Natura, in order of first appearance', () => {
     const fattura = create(
@@ -305,7 +305,7 @@ function casse(fattura: FatturaElettronica) {
 // ImponibileCassa: "importo totale del volume di affari sul quale occorre applicare il contributo
 // di cassa previdenziale"; ImportoContributoCassa: "importo del contributo relativo alla cassa di
 // previdenza della categoria professionale" (Specifiche tecniche FatturaPA 1.4, pag. 19,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf).
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Specifiche_tecniche_del_formato_FatturaPA_V1.5.pdf).
 describe('DatiCassaPrevidenziale', () => {
   // The contributo integrativo is in the VAT base of the service: "concorrono a formare la base
   // imponibile le maggiorazioni ... addebitate dai soggetti iscritti in albi professionali a
@@ -434,7 +434,7 @@ function ritenute(fattura: FatturaElettronica) {
 // The Ritenuta flag of a line: "la linea della fattura si riferisce ad una cessione/prestazione
 // soggetta a ritenuta"; of a cassa: "il contributo cassa è soggetto a ritenuta" (Specifiche
 // tecniche FatturaPA 1.4, pagg. 26 and 19,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf).
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Specifiche_tecniche_del_formato_FatturaPA_V1.5.pdf).
 // The base is what the flags mark; the rate is the one the user writes.
 describe('DatiRitenuta', () => {
   // A professional's fee bears, "all'atto del pagamento", "una ritenuta del 20 per cento a titolo
@@ -523,7 +523,7 @@ describe('DatiRitenuta', () => {
 // ImportoTotaleDocumento: "Importo totale del documento al netto dell'eventuale sconto e
 // comprensivo di imposta a debito del cessionario / committente" (Rappresentazione tabellare del
 // tracciato FatturaPA, 2.1.1.9,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/RappresentazioneTabellareFattOrdinaria-1.pdf).
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/RappresentazioneTabellareFattOrdinaria.pdf).
 // Arrotondamento 2.1.1.10: "Nel campo deve essere indicato il valore dell'arrotondamento e non il
 // valore dell'ImportoTotaleDocumento (2.1.1.9) arrotondato" (Suggerimenti per la compilazione
 // della FatturaPA 1.6, p. 55,
@@ -712,7 +712,7 @@ describe('DatiPagamento', () => {
   });
 
   // TP01 is "pagamento a rate" (Specifiche tecniche FatturaPA 1.4, p. 73,
-  // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Specifiche_tecniche_del_formato_FatturaPA_V1.4.pdf):
+  // https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Specifiche_tecniche_del_formato_FatturaPA_V1.5.pdf):
   // how the total splits into instalments is an agreement between the parties, not in the format.
   test('asks for the amount of each instalment without one, across all DatiPagamento', () => {
     const input = withPagamenti(
@@ -810,7 +810,7 @@ describe('CreateInvoiceError', () => {
   });
 
   // "In caso di presenza contemporanea di Importo e Percentuale, si considera solo il primo ai
-  // fini del calcolo", without telling which one is first (Elenco controlli SdI 2.0, p. 27).
+  // fini del calcolo", without telling which one is first (Elenco controlli SdI 2.1, p. 27).
   test('create.scontoAmbiguo for a block with both Importo and Percentuale', () => {
     const input = withLines({
       PrezzoUnitario: '100.00',

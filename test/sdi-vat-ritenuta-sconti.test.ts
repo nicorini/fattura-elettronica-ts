@@ -14,8 +14,8 @@ const ritenuta: DatiRitenuta = {
 };
 
 // 00411: "2.1.1.5 <DatiRitenuta> non presente a fronte di almeno un blocco 2.2.1 <DettaglioLinee>
-// con 2.2.1.13 <Ritenuta> uguale a SI" (Elenco controlli SdI 2.0, p. 17,
-// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.4/Elenco-Controlli-versione-2.0.pdf).
+// con 2.2.1.13 <Ritenuta> uguale a SI" (Elenco controlli SdI 2.1, p. 17,
+// https://www.fatturapa.gov.it/export/documenti/fatturapa/v1.5/Elenco-Controlli-versione-2.1.pdf).
 describe('00411 withholding tax on a line', () => {
   test('a line with Ritenuta SI and DatiRitenuta is right', () => {
     const fattura = fpr12();
@@ -43,7 +43,7 @@ describe('00411 withholding tax on a line', () => {
 });
 
 // 00415: "2.1.1.5 <DatiRitenuta> non presente a fronte di 2.1.1.7.6 <Ritenuta> uguale a SI"
-// (Elenco controlli SdI 2.0, p. 19).
+// (Elenco controlli SdI 2.1, p. 19).
 describe('00415 withholding tax on the cassa', () => {
   const withCassa = (): FatturaElettronica => {
     const fattura = fpr12();
@@ -75,7 +75,7 @@ describe('00415 withholding tax on the cassa', () => {
 });
 
 // 00437 and 00438: a ScontoMaggiorazione with Tipo and neither Percentuale nor Importo, in the
-// document (00437) or on a line (00438) (Elenco controlli SdI 2.0, p. 36).
+// document (00437) or on a line (00438) (Elenco controlli SdI 2.1, p. 36).
 describe('00437 and 00438 discounts without an amount', () => {
   test('a discount of the document with Percentuale or Importo is right', () => {
     const fattura = fpr12();

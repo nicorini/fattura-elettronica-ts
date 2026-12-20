@@ -1,4 +1,4 @@
-// Generated from specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd by scripts/generate.
+// Generated from specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd by scripts/generate.
 // Do not edit: change the generator and run `pnpm generate`.
 
 import type * as Model from './model.js';
@@ -12,7 +12,7 @@ export const inputDecimalTypes: readonly string[] = [
 ];
 
 /**
- * XML schema fatture destinate a PA e privati in forma ordinaria 1.2.3
+ * XML schema fatture destinate a PA e privati in forma ordinaria 1.2.4
  *
  * `FatturaElettronicaType` in the XSD.
  *
@@ -57,7 +57,7 @@ export interface FatturaElettronicaBodyInput {
   DatiBeniServizi: DatiBeniServiziInput;
   /**
    * Blocco relativo ai dati dei Veicoli della Fattura Elettronica (da indicare nei casi di cessioni
-   * tra Paesi membri di mezzi di trasporto nuovi, in base all'art. 38, comma 4 del dl 331 del 1993)
+   * tra Paesi membri di mezzi di trasporto nuovi, in base all’art. 8, comma 4 del D.Lgs. 10/2026)
    */
   DatiVeicoli?: Model.DatiVeicoli;
   /** Blocco relativo ai dati di Pagamento della Fattura Elettronica */

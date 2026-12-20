@@ -30,7 +30,7 @@ export const rule00300to00306: SdiRule = (fattura) => {
       libraryWarning(code, path, fault, { source: DM_1976 });
 
   const piva = [
-    [cedente?.IdFiscaleIVA, `${HEADER}.CedentePrestatore.DatiAnagrafici`, error('00301', 7)],
+    [cedente?.IdFiscaleIVA, `${HEADER}.CedentePrestatore.DatiAnagrafici`, error('00301', 8)],
     [
       rappresentante?.IdFiscaleIVA,
       `${HEADER}.RappresentanteFiscale.DatiAnagrafici`,
@@ -53,7 +53,7 @@ export const rule00300to00306: SdiRule = (fattura) => {
     ],
   ] as const;
   const cf = [
-    [cedente?.CodiceFiscale, `${HEADER}.CedentePrestatore.DatiAnagrafici`, error('00302', 7)],
+    [cedente?.CodiceFiscale, `${HEADER}.CedentePrestatore.DatiAnagrafici`, error('00302', 8)],
     [
       rappresentante?.CodiceFiscale,
       `${HEADER}.RappresentanteFiscale.DatiAnagrafici`,
@@ -107,7 +107,7 @@ export const rule00300to00306: SdiRule = (fattura) => {
 type Report = (path: string, fault: string) => Problem;
 
 /**
- * 00306 is only for a customer without IdFiscaleIVA (Allegato A, p. 121); with one, the SdI
+ * 00306 is only for a customer without IdFiscaleIVA (Allegato A, p. 124); with one, the SdI
  * checks that the two codes are of the same party (00324), which needs the Anagrafe tributaria.
  */
 const warning00306: Report = (path, fault) =>
@@ -115,7 +115,7 @@ const warning00306: Report = (path, fault) =>
     '00306',
     path,
     `${fault} Con l'IdFiscaleIVA il SdI non fa il controllo 00306 ma verifica che codice fiscale e partita IVA siano dello stesso soggetto (00324): potrebbe scartare la fattura.`,
-    `${source(ALLEGATO_A, 121)}; ${DM_1976}`,
+    `${source(ALLEGATO_A, 124)}; ${DM_1976}`,
   );
 
 // Only Italian codes: "il controllo non è effettuato per gli identificativi fiscali assegnati da

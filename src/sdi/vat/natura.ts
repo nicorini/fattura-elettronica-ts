@@ -17,7 +17,7 @@ export interface Codes {
   readonly missing: SdiErrorCode;
   readonly present: SdiErrorCode;
   readonly page: number;
-  /** The Allegato A lets a TD16 have a Natura with a rate (pp. 52, 56). */
+  /** The Allegato A lets a TD16 have a Natura with a rate (pp. 55, 59). */
   readonly td16: boolean;
 }
 

@@ -1,8 +1,8 @@
-// Generated from specs/fatturapa-1.2.3/Schema_VFPR12_v1.2.3.xsd by scripts/generate.
+// Generated from specs/fatturapa-1.2.4/Schema_VFPR12_v1.2.4.xsd by scripts/generate.
 // Do not edit: change the generator and run `pnpm generate`.
 
 /**
- * XML schema fatture destinate a PA e privati in forma ordinaria 1.2.3
+ * XML schema fatture destinate a PA e privati in forma ordinaria 1.2.4
  *
  * `FatturaElettronicaType` in the XSD.
  */
@@ -44,7 +44,7 @@ export interface FatturaElettronicaBody {
   DatiBeniServizi: DatiBeniServizi;
   /**
    * Blocco relativo ai dati dei Veicoli della Fattura Elettronica (da indicare nei casi di cessioni
-   * tra Paesi membri di mezzi di trasporto nuovi, in base all'art. 38, comma 4 del dl 331 del 1993)
+   * tra Paesi membri di mezzi di trasporto nuovi, in base all’art. 8, comma 4 del D.Lgs. 10/2026)
    */
   DatiVeicoli?: DatiVeicoli;
   /** Blocco relativo ai dati di Pagamento della Fattura Elettronica */
@@ -341,7 +341,7 @@ export interface DatiBeniServizi {
 
 /**
  * Blocco relativo ai dati dei Veicoli della Fattura Elettronica (da indicare nei casi di cessioni
- * tra Paesi membri di mezzi di trasporto nuovi, in base all'art. 38, comma 4 del dl 331 del 1993)
+ * tra Paesi membri di mezzi di trasporto nuovi, in base all’art. 8, comma 4 del D.Lgs. 10/2026)
  *
  * `DatiVeicoliType` in the XSD.
  */
@@ -546,8 +546,8 @@ export type TipoScontoMaggiorazione = 'SC' | 'MG';
 /**
  * Codes allowed by `Art73Type`; descriptions in `codeLists.Art73`.
  *
- * - `SI`: SI = Documento emesso secondo modalità e termini stabiliti con DM ai sensi dell'art. 73
- *   DPR 633/72
+ * - `SI`: SI = Documento emesso secondo modalità e termini stabiliti da Art.91 del D.Lgs. 10/2026
+ *   (ex art. 73 DPR 633/72)
  */
 export type Art73 = 'SI';
 
@@ -612,20 +612,22 @@ export type TipoCassa =
  * - `TD06`: Parcella
  * - `TD16`: Integrazione fattura reverse charge interno
  * - `TD17`: Integrazione/autofattura per acquisto servizi dall'estero
- * - `TD18`: Integrazione per acquisto di beni intracomunitari
- * - `TD19`: Integrazione/autofattura per acquisto di beni ex art.17 c.2 DPR 633/72
+ * - `TD18`: Integrazione per acquisto di beni intraunionali
+ * - `TD19`: Integrazione/autofattura per acquisto di beni da soggetti non residenti (art. 64, comma
+ *   2, e art. 72, comma 5, del D.Lgs. 10/2026)
  * - `TD20`: Autofattura per regolarizzazione e integrazione delle fatture (ex art. 6 c.9-bis d.lgs.
- *   471/97 o art.46 c.5 D.L. 331/93)
- * - `TD21`: Autofattura per splafonamento
- * - `TD22`: Estrazione benida Deposito IVA
+ *   471/97 o art. 97, comma 5, del D.Lgs. 10/2026)
+ * - `TD21`: Autofattura per splafonamento (artt. 45-47 del D.Lgs. 10/2026; eventuale variazione ai
+ *   sensi dell'art. 92 del D.Lgs. 10/2026)
+ * - `TD22`: Estrazione beni da Deposito IVA
  * - `TD23`: Estrazione beni da Deposito IVA con versamento dell'IVA
- * - `TD24`: Fattura differita di cui all'art.21, comma 4, terzo periodo lett. a) DPR 633/72
- * - `TD25`: Fattura differita di cui all'art.21, comma 4, terzo periodo lett. b) DPR 633/72
- * - `TD26`: Cessione di beni ammortizzabili e per passaggi interni (ex art.36 DPR 633/72)
+ * - `TD24`: Fattura differita di cui all'art. 72, comma 4, lett. a), del D.Lgs. 10/2026
+ * - `TD25`: Fattura differita di cui all'art. 72, comma 4, lett. b), del D.Lgs. 10/2026
+ * - `TD26`: Cessione di beni ammortizzabili e passaggi interni (art. 63 del D.Lgs. 10/2026)
  * - `TD27`: Fattura per autoconsumo o per cessioni gratuite senza rivalsa
- * - `TD28`: Acquisti da San Marino con IVA (fattura cartacea)
- * - `TD29`: Comunicazione per omessa o irregolare fatturazione da parte del cedente/prestatore
- *   italiano (art. 6, comma 8, D.Lgs. 471/97)
+ * - `TD28`: Acquisti da San Marino con IVA (art. 50 del D.Lgs. 10/2026; restano ferme le modalità
+ *   attuative specifiche)
+ * - `TD29`: Comunicazione per omessa o irregolare fatturazione (art. 72 del D.Lgs. 10/2026)
  */
 export type TipoDocumento =
   | 'TD01'
@@ -674,26 +676,25 @@ export type SoggettoEmittente = 'CC' | 'TZ';
  *
  * - `RF01`: Regime ordinario
  * - `RF02`: Regime dei contribuenti minimi (art. 1,c.96-117, L. 244/2007)
- * - `RF04`: Agricoltura e attività connesse e pesca (artt. 34 e 34-bis, D.P.R. 633/1972)
- * - `RF05`: Vendita sali e tabacchi (art. 74, c.1, D.P.R. 633/1972)
- * - `RF06`: Commercio dei fiammiferi (art. 74, c.1, D.P.R. 633/1972)
- * - `RF07`: Editoria (art. 74, c.1, D.P.R. 633/1972)
- * - `RF08`: Gestione di servizi di telefonia pubblica (art. 74, c.1, D.P.R. 633/1972)
- * - `RF09`: Rivendita di documenti di trasporto pubblico e di sosta (art. 74, c.1, D.P.R. 633/1972)
- * - `RF10`: Intrattenimenti, giochi e altre attività di cui alla tariffa allegata al D.P.R. 640/72
- *   (art. 74, c.6, D.P.R. 633/1972)
- * - `RF11`: Agenzie di viaggi e turismo (art. 74-ter, D.P.R. 633/1972)
+ * - `RF04`: Produttori agricoli; attività agricole connesse (Artt. 133 e 135 del D.Lgs. 10/2026)
+ * - `RF05`: Vendita tabacchi (art. 139, comma 1, lett. a), del D.Lgs. 10/2026)
+ * - `RF06`: Commercio fiammiferi
+ * - `RF07`: Editoria (Art. 139, comma 1, lett. b), del D.Lgs. 10/2026)
+ * - `RF08`: Telefonia/telecomunicazioni (Art. 139, comma 1, lett. c), del D.Lgs. 10/2026)
+ * - `RF09`: Rivendita documenti di viaggio e sosta (Art. 139, comma 1, lett. d), del D.Lgs.
+ *   10/2026)
+ * - `RF10`: Intrattenimenti, giochi e altre attività (Art. 139, comma 6, del D.Lgs. 10/2026)
+ * - `RF11`: Agenzie di viaggio e turismo (Art. 141 del D.Lgs. 10/2026)
  * - `RF12`: Agriturismo (art. 5, c.2, L. 413/1991)
- * - `RF13`: Vendite a domicilio (art. 25-bis, c.6, D.P.R. 600/1973)
- * - `RF14`: Rivendita di beni usati, di oggetti d’arte, d’antiquariato o da collezione (art. 36,
- *   D.L. 41/1995)
- * - `RF15`: Agenzie di vendite all’asta di oggetti d’arte, antiquariato o da collezione (art.
- *   40-bis, D.L. 41/1995)
- * - `RF16`: IVA per cassa P.A. (art. 6, c.5, D.P.R. 633/1972)
- * - `RF17`: IVA per cassa (art. 32-bis, D.L. 83/2012)
+ * - `RF13`: Vendite a domicilio (art. 39, c. 6 D.Lgs. 33/2025)
+ * - `RF14`: Rivendita beni usati, arte e antiquariato (Artt. 143, 147 del D.Lgs. 10/2026)
+ * - `RF15`: Agenzie di vendite all'asta beni usati (Art. 148 del D.Lgs. 10/2026)
+ * - `RF16`: IVA per cassa P.A. (Art. 24, comma 5, del D.Lgs. 10/2026)
+ * - `RF17`: IVA per cassa (Art. 132 del D.Lgs. 10/2026)
  * - `RF18`: Altro
- * - `RF19`: Regime forfettario
+ * - `RF19`: Regime forfetario (Artt. 232-243, D.Lgs. 117/2026)
  * - `RF20`: Regime transfrontaliero di Franchigia IVA (Direttiva UE 2020/285)
+ * - `RF21`: Regime forfetario di cui all’art. 86 del Decreto Legislativo n. 117 del 3 luglio 2017
  */
 export type RegimeFiscale =
   | 'RF01'
@@ -714,7 +715,8 @@ export type RegimeFiscale =
   | 'RF17'
   | 'RF18'
   | 'RF19'
-  | 'RF20';
+  | 'RF20'
+  | 'RF21';
 
 /**
  * Codes allowed by `CondizioniPagamentoType`; descriptions in `codeLists.CondizioniPagamento`.
@@ -796,25 +798,28 @@ export type EsigibilitaIVA = 'D' | 'I' | 'S';
 /**
  * Codes allowed by `NaturaType`; descriptions in `codeLists.Natura`.
  *
- * - `N1`: Escluse ex. art. 15 del D.P.R. 633/1972
+ * - `N1`: Escluse ex art. 29 del D.Lgs. 10/2026
  * - `N2`: Non soggette
- * - `N2.1`: Non soggette ad IVA ai sensi degli artt. da 7 a 7-septies del DPR 633/72
+ * - `N2.1`: Non soggette ad IVA ai sensi dell’art. 2, comma1, art.15, artt. 17-20, art.22 D.Lgs.
+ *   10/2026
  * - `N2.2`: Non soggette - altri casi
  * - `N3`: Non imponibili
  * - `N3.1`: Non Imponibili - esportazioni
- * - `N3.2`: Non Imponibili - cessioni intracomunitarie
- * - `N3.3`: Non Imponibili - cessioni verso San Marino
+ * - `N3.2`: Non imponibili - cessioni intraunionali
+ * - `N3.3`: Non imponibili - cessioni verso San Marino (art. 50 del D.Lgs. 10/2026)
  * - `N3.4`: Non Imponibili - operazioni assimilate alle cessioni all'esportazione
- * - `N3.5`: Non Imponibili - a seguito di dichiarazioni d'intento
- * - `N3.6`: Non Imponibili - altre operazioni che non concorrono alla formazione del plafond
+ * - `N3.5`: Non imponibili - a seguito di dichiarazioni d'intento (artt. 45, comma 1, lett. d), 46
+ *   e 47 del D.Lgs. 10/2026)
+ * - `N3.6`: Non imponibili - altre operazioni che non concorrono alla formazione del plafond (artt.
+ *   48, 49, 50 e 52 del D.Lgs. 10/2026, secondo il caso)
  * - `N4`: Esenti
- * - `N5`: Regime del margine/IVA non esposta in fattura
+ * - `N5`: Regime del margine/IVA non esposta in fattura (artt. 143-148 del D.Lgs. 10/2026)
  * - `N6`: Inversione contabile (per le operazioni in reverse charge ovvero nei casi di
  *   autofatturazione per acquisti extra UE di servizi ovvero per importazioni di beni nei soli casi
  *   previsti)
  * - `N6.1`: Inversione contabile - cessione di rottami e altri materiali di recupero
- * - `N6.2`: Inversione contabile - cessione di oro e argento ai sensi della legge 7/2000 nonché di
- *   oreficeria usata ad OPO
+ * - `N6.2`: Inversione contabile - cessione di oro e argento nonché di oreficeria usata (art. 64,
+ *   comma 5, del D.Lgs. 10/2026; per l'argento, v. anche art. 67, comma 7)
  * - `N6.3`: Inversione contabile - subappalto nel settore edile
  * - `N6.4`: Inversione contabile - cessione di fabbricati
  * - `N6.5`: Inversione contabile - cessione di telefoni cellulari
@@ -822,8 +827,9 @@ export type EsigibilitaIVA = 'D' | 'I' | 'S';
  * - `N6.7`: Inversione contabile - prestazioni comparto edile e settori connessi
  * - `N6.8`: Inversione contabile - operazioni settore energetico
  * - `N6.9`: Inversione contabile - altri casi
- * - `N7`: IVA assolta in altro stato UE (prestazione di servizi di telecomunicazioni,
- *   tele-radiodiffusione ed elettronici ex art. 7-octies lett. a, b, art. 74-sexies DPR 633/72)
+ * - `N7`: IVA assolta in altro Stato UE e regimi OSS/IOSS (prestazione di servizi di
+ *   telecomunicazioni, tele-radiodiffusione ed elettronici art. 23 e artt. 149-151 del D.Lgs.
+ *   10/2026)
  */
 export type Natura =
   | 'N1'
